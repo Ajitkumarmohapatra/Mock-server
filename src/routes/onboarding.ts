@@ -99,7 +99,7 @@ onboarding.post('/api/v1/wealth/pre-verification', (req, res) => {
   const failures = {
     name_mismatch: {
       pan: ok,
-      name: { status: 'failed', reason: 'Name does not match', code: 'mismatch' },
+      name: { status: 'failed', reason: null, code: 'mismatch' },
       error: 'Name does not match our records. Please check and try again.',
     },
     pan_not_found: {
@@ -108,7 +108,7 @@ onboarding.post('/api/v1/wealth/pre-verification', (req, res) => {
       error: 'PAN could not be found. Please check and try again.',
     },
     pan_linked: {
-      pan: { status: 'failed', reason: 'PAN already in use', code: 'ALREADY_LINKED' },
+      pan: { status: 'failed', reason: null, code: 'ALREADY_LINKED' },
       name: ok,
       error: "We couldn't verify your pan. Please check the details and try again.",
     },

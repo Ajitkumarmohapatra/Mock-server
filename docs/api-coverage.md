@@ -195,7 +195,8 @@ These come from reading core-server code, and some contradict the earlier discov
 - **`BANK_ACCOUNT_NOT_VERIFIED`:** its `verification` object is the same one the bank APIs build (`describeBankAccountVerification`), so its status is uppercase (`PENDING`, `FAILED`). Pre-verification's `pan`/`name`/`dob`/`bank` statuses are lowercase.
 - **Mandate URL without an investor profile:** the 404 thrown inside `createBankAccountOnce` is caught and rethrown as a plain `Error`, so core-server returns **500**. The catalogue covers this with the standard 500 entry.
 - **Payment link:** the user lookup throws `User with ID USR… not found` (404), not `user not found`.
-- **`users/pan/verify` with no PAN:** when the body has no PAN and the profile has none stored, it returns 400 "PAN number is required to verify the account"; it does not fall back to the pending PAN. The live mock falls back. The app always sends the PAN, so this is not visible.
+- **`users/pan/verify` with no PAN:** it uses the body PAN, then the pending PAN saved by `pan/details`, then the profile PAN. With none of these it returns 400 "PAN number is required to verify the account". The mock does the same.
+- **Pre-verification failure `reason`:** core-server copies FP's `reason` as-is. In 7 days of prod logs (143 FP readiness results) FP sent `reason: null` for every PAN, name and DOB result, failures included; only `code` carries the cause (`mismatch`, `invalid`, `aadhaar_not_linked`). The mock sends `null` too. The only non-null reason is core-server's own "Pre-verification did not complete".
 - **Bank account edit:** the 201 response still shows the account's previous verdict, because re-verification starts after the response is built.
 - **Stored attribution JSON** (`jsonb`) comes back with keys sorted by length, then alphabetically.
 

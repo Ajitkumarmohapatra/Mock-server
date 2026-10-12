@@ -86,6 +86,31 @@ Per-API counts are in `api-coverage.md`; every entry is listed in `scenarios.md`
   - Ids are unique per API. Every entry has a valid status, a label and an expected app behaviour.
   - All 848 are applied one at a time and served. Each response has exactly the catalogued status and JSON body. The timeout and dropped-connection entries are skipped here. A journey test covers the dropped-connection mode. **No test covers the timeout mode**, because it would wait 30 s.
 
+## Checked against production logs (2026-10-12)
+
+**Source:** CloudWatch, `core-server-prod-env-v4`, last 7 days (the retention limit).
+- **What was read:** only aggregate counts and enum codes. No customer values were copied.
+- **What prod runs:** prod logs show PAN action `repair`, which exists only on `main`. So the mock's source, `main`, matches what prod runs.
+- **Response bodies:** the app log does not record them. Only shapes the services log themselves could be compared.
+
+**Status codes (nginx access log):** every status prod returned for the 54 mocked APIs has a matching catalogue entry. There are two exceptions:
+- `GET …/investment-order/cancellation-reasons` returned 404 six times. These are probably requests from before #236 was deployed, when the path hit `GET …/:id`.
+- 502 Bad Gateway appears on most endpoints (for example 96 on `otp/verify`). It comes from nginx, when the app server is down or restarting, not from core-server. The mock's dropped-connection entry is the nearest match.
+
+**FP pre-verification results (143):** fixed in the mock.
+- **Prod:** `reason` was `null` on every PAN, name and DOB result, failures included. Codes seen: `mismatch` (name 123, DOB 64), `invalid` (6), `aadhaar_not_linked` (6).
+- **Mock before:** it had made-up reason text such as "Name does not match with PAN records". It now sends `null`.
+- **App:** the readiness screen chooses its copy from `code` and `error`, so the expected app behaviour for these scenarios is unchanged.
+
+**PAN verification failures (130):** `name_mismatch` 77, `name_and_dob_mismatch` 35, `dob_mismatch` 18, all with code `mismatch`. These match the catalogue.
+
+**Seen often in prod, already covered by the standard 500 entry:**
+- `GET /referrals/referrer`: 500 in 99 of 117 calls
+- `POST /users/device`: 101 times
+- `POST /leads`: 32 times
+- `POST /wealth/investment-order`: 32 times
+- `…/mandate/url`: 9 times
+
 ## End-to-end with the real app
 
 **Setup:** the live checkout ran as Expo web on `localhost:8081`, started with `APP_ENV=uat API_URL=http://localhost:8080 PAYLOAD_ENC_KEY=<mock key>`. It was driven in a browser at 430×900. No app files changed (`git status` clean).

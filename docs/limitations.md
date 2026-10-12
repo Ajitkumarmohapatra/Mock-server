@@ -32,7 +32,6 @@ A self-signed https mock would not help, because WebViews reject untrusted certi
 - **Statuses never produced:** the live mock never writes `order_active`, `order_paused` or `payment_expired`, and neither does core-server. They are API scenarios on the order detail API (marked "Legacy"), so QA can check how old rows render.
 - **One user:** any mobile number logs in as the scenario's user. There are no multiple accounts or second-device session kicks; use the auth-failure switch instead.
 - **Throttling:** core-server's limits are not enforced. These are 60 requests/min per route, 30 for UPI status and 5 for Google verify. To test throttling, use the standard "429 Too Many Requests" API scenario, or a route override with status 429. Both send `Retry-After: 30`.
-- **`users/pan/verify` without a PAN:** the live mock falls back to the PAN stored by `pan/details`. core-server does not fall back; it returns 400 "PAN number is required to verify the account". The app always sends the PAN, so this does not show in the app. The exact core-server error is available as an API scenario.
 - **Lookups and copy:** FAQ text is placeholder, IFSC lookup knows 14 bank prefixes, and pincode lookup knows 3 pincodes.
 - **Fund data:** 3 synthetic funds. NAVs move only with the market events.
 
