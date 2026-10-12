@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlinkMoney Mock QA</title>
+<style>
+:root{--bg:#f5f7f4;--card:#fff;--text:#16211a;--muted:#5d6b61;--line:#dde4dc;--accent:#2f7a2a;--accent-soft:#e3f1df;--warn:#8a5a00;--warn-soft:#fff3d6;--bad:#b42318;--bad-soft:#fde8e6;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1511;--card:#18211b;--text:#e6eee7;--muted:#9aa89e;--line:#2a362d;--accent:#7fc76f;--accent-soft:#1f3320;--warn:#f0c46a;--warn-soft:#3a2f12;--bad:#ff8b80;--bad-soft:#3d1c19}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,system-ui,sans-serif}
+header{padding:16px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font-size:18px;margin:0}
+h2{font-size:15px;margin:0 0 10px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+section.wide{grid-column:1/-1}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.muted{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+select,input,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
+textarea{width:100%;min-height:60px;font-family:var(--mono);font-size:12px}
+button{font:inherit;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+button.small{padding:3px 8px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+code,.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;overflow:auto;max-height:320px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.log{cursor:pointer}
+tr.log:hover{background:var(--accent-soft)}
+.s2{color:var(--accent)}.s4,.s0{color:var(--warn)}.s5{color:var(--bad)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;max-width:90vw}
+@media (max-width:600px){main{padding:8px;gap:10px}header{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>BlinkMoney Mock QA</h1>
+  <span class="pill" id="running">Running</span>
+  <span class="muted" id="urls"></span>
+  <span id="app-seen" class="pill warn">App not seen yet</span>
+</header>
+<main>
+  <section>
+    <h2>Scenario</h2>
+    <div class="row"><select id="scenario"></select><button id="load">Load</button><button class="ghost" id="reset">Reset</button></div>
+    <p class="muted" id="scenario-desc"></p>
+    <p class="muted">Loading or resetting a scenario restores its starting data and clears failure overrides.</p>
+  </section>
+
+  <section>
+    <h2>Connect the app</h2>
+    <label>Start the app (run in the v2-mobile-app folder)</label>
+    <div class="box mono" id="app-command"></div>
+    <div class="row"><button class="small" data-copy="app-command">Copy command</button></div>
+    <label>Or sign in with a magic link (works with APP_ENV=dev too)</label>
+    <div class="box mono" id="magic-link"></div>
+    <div class="row"><button class="small" data-copy="magic-link">Copy link</button><button class="small ghost" id="copy-ios">Copy iOS Simulator command</button><button class="small ghost" id="copy-android">Copy Android command</button></div>
+    <p class="muted">Login OTP, SIP consent OTP and withdrawal OTP: <b>123456</b> works, <b>000000</b> = expired, anything else = wrong code.</p>
+  </section>
+
+  <section>
+    <h2>Outcomes</h2>
+    <div class="grid" id="outcomes"></div>
+    <div class="row" style="margin-top:10px"><label style="margin:0">Background processing delay (seconds)</label><input id="delay" type="number" min="0" max="120" step="0.5" style="width:80px"><button class="small" id="save-delay">Save</button></div>
+  </section>
+
+  <section>
+    <h2>Trigger events</h2>
+    <div class="row" id="events"></div>
+    <p class="muted" id="event-result"></p>
+  </section>
+
+  <section>
+    <h2>Failure simulation</h2>
+    <div class="row">
+      <div><label>Authentication</label><select id="auth-failure"><option value="off">Normal</option><option value="unauthorized">401 Unauthorized</option><option value="session_expired">401 Session expired</option></select></div>
+      <div><label>Extra latency on every API call (ms)</label><input id="latency" type="number" min="0" step="250" style="width:110px"></div>
+      <button class="small" id="save-latency">Save</button>
+    </div>
+    <h2 style="margin-top:12px">Override a route</h2>
+    <div class="row">
+      <div><label>Method</label><select id="f-method"><option>*</option><option>GET</option><option>POST</option></select></div>
+      <div style="flex:1;min-width:200px"><label>Path (use :id for ids, * for anything)</label><input id="f-path" list="routes" style="width:100%" placeholder="/api/v1/wealth/investment-order/:id"></div>
+    </div>
+    <datalist id="routes"></datalist>
+    <div class="row">
+      <div><label>Mode</label><select id="f-mode"><option value="status">HTTP error</option><option value="timeout">Timeout (no response)</option><option value="network">Network error (drop connection)</option><option value="delay">Slow response</option></select></div>
+      <div><label>Status</label><input id="f-status" type="number" value="500" style="width:80px"></div>
+      <div><label>Delay ms</label><input id="f-delay" type="number" value="5000" style="width:90px"></div>
+      <div><label><input type="checkbox" id="f-once" checked> Only next request</label></div>
+    </div>
+    <label>Custom JSON body (optional, for HTTP error)</label>
+    <textarea id="f-body" placeholder='{"statusCode":400,"message":"Something specific","error":"Bad Request"}'></textarea>
+    <div class="row"><button id="add-fault">Add override</button><button class="ghost" id="clear-faults">Clear all</button></div>
+    <div id="faults"></div>
+  </section>
+
+  <section class="wide">
+    <h2>API scenarios</h2>
+    <p class="muted">Force any documented core-server response for a single API. It applies to the next matching request, or to every request until removed (see the active list under Failure simulation).</p>
+    <div class="row">
+      <div style="flex:1;min-width:260px"><label>API</label><select id="v-endpoint" style="width:100%"></select></div>
+      <div style="flex:1;min-width:260px"><label>Response</label><select id="v-variant" style="width:100%"></select></div>
+      <div><label><input type="checkbox" id="v-once" checked> Only next request</label></div>
+      <button id="v-apply">Apply</button>
+    </div>
+    <p id="v-expect"></p>
+    <details><summary>Response that will be sent</summary><div class="box"><pre id="v-body"></pre></div></details>
+  </section>
+
+  <section class="wide">
+    <h2>Current state</h2>
+    <div class="grid" id="state-summary"></div>
+    <details style="margin-top:10px"><summary>Full state (JSON)</summary><div class="box"><pre id="state-json"></pre></div></details>
+  </section>
+
+  <section class="wide">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Requests</h2>
+      <div class="row"><label style="margin:0"><input type="checkbox" id="errors-only"> Errors only</label><button class="small ghost" id="clear-logs">Clear</button><button class="small ghost" id="copy-report">Copy debug report</button><a href="/__mock/api/report"><button class="small">Download debug report</button></a></div>
+    </div>
+    <div class="box" style="max-height:520px"><table><thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>ms</th><th>Note</th></tr></thead><tbody id="logs"></tbody></table></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const LABELS={otpRequest:'Login OTP request',panLookup:'PAN lookup',panVerify:'PAN verification',preVerification:'Wealth pre-verification',kyc:'KYC (DigiLocker + e-sign)',bankVerification:'Bank account verification',bankFetch:'Bank fetch via ₹1 UPI',mandate:'AutoPay mandate',placement:'Order placement after consent',payment:'Lumpsum payment',googleEmail:'Google email verify'};
+const $=id=>document.getElementById(id);
+let status=null,logs=[],lastLogId=0;
+function toast(text){const t=$('toast');t.textContent=text;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)}
+async function api(path,body){const r=await fetch('/__mock/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||r.statusText);return d}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('Copied')}catch{toast('Copy failed. Select the text and copy it manually.')}}
+function el(tag,attrs,text){const e=document.createElement(tag);Object.assign(e,attrs||{});if(text!==undefined)e.textContent=text;return e}
+function ago(iso){const s=Math.round((Date.now()-Date.parse(iso))/1000);return s<60?s+'s ago':Math.round(s/60)+'m ago'}
+function renderStatus(s){
+  status=s;
+  $('urls').textContent=`v${s.version} · ${s.localUrl} · LAN ${s.lanUrl}`;
+  const seen=$('app-seen');
+  if(!s.lastApp){seen.className='pill warn';seen.textContent='App not seen yet'}
+  else{seen.className='pill'+(s.lastApp.appEnv==='prod'?' bad':'');seen.textContent=`App seen ${ago(s.lastApp.at)} · ${s.lastApp.platform||'?'} · APP_ENV=${s.lastApp.appEnv||'?'}`}
+  const sel=$('scenario');
+  if(!sel.options.length){const groups={};s.scenarios.forEach(x=>{if(!groups[x.group]){groups[x.group]=el('optgroup',{label:x.group});sel.appendChild(groups[x.group])}groups[x.group].appendChild(el('option',{value:x.id},x.title))})}
+  if(document.activeElement!==sel)sel.value=s.scenario.id;
+  $('scenario-desc').textContent=s.scenario.description;
+  $('app-command').textContent=s.appCommand;
+  $('magic-link').textContent=s.magicLink;
+  const box=$('outcomes');
+  if(!box.children.length){Object.keys(s.outcomeChoices).forEach(key=>{const wrap=el('div');wrap.appendChild(el('label',{},LABELS[key]||key));const select=el('select',{id:'o-'+key});s.outcomeChoices[key].forEach(v=>select.appendChild(el('option',{value:v},v.replace(/_/g,' '))));select.onchange=()=>api('outcomes',{key,value:select.value}).then(()=>toast(`${LABELS[key]}: ${select.value}`)).catch(e=>toast(e.message));wrap.appendChild(select);box.appendChild(wrap)})}
+  Object.entries(s.outcomes).forEach(([k,v])=>{const x=$('o-'+k);if(x&&document.activeElement!==x)x.value=v});
+  if(document.activeElement!==$('delay'))$('delay').value=s.delaySeconds;
+  const ev=$('events');
+  if(!ev.children.length)s.events.forEach(e=>{const b=el('button',{className:'small ghost'},e.label);b.onclick=()=>api('events',{id:e.id}).then(d=>{$('event-result').textContent=d.message;refresh()}).catch(x=>toast(x.message));ev.appendChild(b)});
+  if(document.activeElement!==$('auth-failure'))$('auth-failure').value=s.faults.authFailure;
+  if(document.activeElement!==$('latency'))$('latency').value=s.faults.latencyMs;
+  const dl=$('routes');if(!dl.children.length)s.routes.forEach(r=>dl.appendChild(el('option',{value:r.split(' ')[1]},r)));
+  const f=$('faults');f.replaceChildren();
+  s.faults.faults.forEach(x=>{const row=el('div',{className:'row'});row.appendChild(el('span',{className:'mono'},`#${x.id} ${x.label?x.label+' · ':''}${x.method} ${x.path} → ${x.mode}${x.mode==='status'?' '+(x.status||500):''}${x.once?' (once)':' (always)'} · hits ${x.hits}`));const rm=el('button',{className:'small ghost'},'Remove');rm.onclick=()=>api('faults/remove',{id:x.id}).then(refresh);row.appendChild(rm);f.appendChild(row)});
+}
+function card(title,rows){const c=el('div',{className:'box'});c.appendChild(el('b',{},title));if(!rows.length)c.appendChild(el('div',{className:'muted'},'None'));rows.forEach(r=>c.appendChild(el('div',{className:'mono'},r)));return c}
+function renderState(st){
+  const g=$('state-summary');g.replaceChildren(
+    card('User',[`${st.user.id} · ${st.user.name||'no name'}`,`mobile ${st.user.mobile} · PAN ${st.user.pan||'none'}`,`PAN verified ${st.user.isPanVerified} · email verified ${st.user.isEmailVerified}`,`investment account ${st.user.hasInvestmentAccount}`]),
+    card('KYC',[`stage: ${st.kyc.stage}`,`signature: ${st.kyc.hasSignature}`]),
+    card('Bank accounts',st.banks.map(b=>`${b.id} ${b.bank} ••${b.last4}: ${b.status}`).concat(st.bankFetches.map(t=>`UPI fetch ${t.id}: ${t.status}`))),
+    card('Orders',st.orders.map(o=>`${o.id} ${o.kind} ₹${o.amount}: ${o.status}`)),
+    card('Mandates & payments',st.mandates.map(m=>`${m.id} (${m.orderId}): ${m.status}`).concat(st.payments.map(p=>`${p.id} (${p.orderId}): ${p.status}`))),
+    card('Portfolio',[`invested ₹${st.portfolio.totalInvestedAmount}`,`current ₹${st.portfolio.currentMarketValue}`,`returns ₹${st.portfolio.returnsAndLoss}`,`getting invested ₹${st.portfolio.pendingInvestmentAmount}`]),
+    card('Withdrawals',st.withdrawals.map(w=>`${w.id} ₹${w.amount}: ${w.status}/${w.phase}`)),
+    card('External flows',st.flows.slice(-6).map(f=>`${f.id} ${f.kind}: ${f.status}${f.outcome?' → '+f.outcome:''}`)));
+  $('state-json').textContent=JSON.stringify(st,null,2);
+}
+function renderLogs(){
+  const body=$('logs');body.replaceChildren();
+  const only=$('errors-only').checked;
+  logs.slice().reverse().filter(l=>!only||l.status>=400||l.status===0||l.note).slice(0,200).forEach(l=>{
+    const tr=el('tr',{className:'log'});
+    [new Date(l.at).toLocaleTimeString(),l.method,l.path,String(l.status),String(l.durationMs),l.note||''].forEach((v,i)=>tr.appendChild(el('td',{className:i===3?'s'+String(l.status)[0]:(i===2?'mono':'')},v)));
+    const detail=el('tr');const td=el('td',{colSpan:6});td.style.display='none';
+    td.appendChild(el('pre',{},'Request: '+JSON.stringify(l.request,null,2)+'\n\nResponse: '+JSON.stringify(l.response,null,2)));
+    detail.appendChild(td);tr.onclick=()=>{td.style.display=td.style.display==='none'?'':'none'};
+    body.appendChild(tr);body.appendChild(detail);
+  });
+}
+async function refresh(){
+  try{renderStatus(await api('status'));renderState(await api('state'));$('running').className='pill';$('running').textContent='Running'}
+  catch{$('running').className='pill bad';$('running').textContent='Server not reachable'}
+}
+async function pollLogs(){
+  try{const fresh=await api('logs?since='+lastLogId);if(fresh.length){logs=logs.concat(fresh).slice(-300);lastLogId=fresh[fresh.length-1].id;renderLogs()}}catch{}
+}
+$('load').onclick=()=>api('scenario',{id:$('scenario').value}).then(()=>{toast('Scenario loaded');refresh()}).catch(e=>toast(e.message));
+$('reset').onclick=()=>api('scenario',{id:status.scenario.id}).then(()=>{toast('Scenario reset');refresh()});
+$('save-delay').onclick=()=>api('delay',{seconds:Number($('delay').value)}).then(()=>toast('Delay saved')).catch(e=>toast(e.message));
+$('auth-failure').onchange=()=>api('auth-failure',{mode:$('auth-failure').value}).then(()=>toast('Authentication mode saved'));
+$('save-latency').onclick=()=>api('latency',{ms:Number($('latency').value)}).then(()=>toast('Latency saved'));
+$('add-fault').onclick=()=>{let body;const raw=$('f-body').value.trim();if(raw){try{body=JSON.parse(raw)}catch{toast('Custom body is not valid JSON');return}}
+  api('faults',{method:$('f-method').value,path:$('f-path').value.trim(),mode:$('f-mode').value,status:Number($('f-status').value),delayMs:Number($('f-delay').value),once:$('f-once').checked,body}).then(()=>{toast('Override added');refresh()}).catch(e=>toast(e.message))};
+$('clear-faults').onclick=()=>api('faults/clear',{}).then(refresh);
+$('clear-logs').onclick=()=>api('logs/clear',{}).then(()=>{logs=[];renderLogs()});
+$('errors-only').onchange=renderLogs;
+$('copy-report').onclick=async()=>copy(JSON.stringify(await api('report'),null,2));
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy($(b.dataset.copy).textContent));
+$('copy-ios').onclick=()=>copy(`xcrun simctl openurl booted "${status.magicLink}"`);
+$('copy-android').onclick=()=>copy(`adb shell am start -a android.intent.action.VIEW -d "${status.magicLink}"`);
+let variants=[];
+function showVariant(){const e=variants[Number($('v-endpoint').value)];const v=e&&e.variants[Number($('v-variant').value)];if(!v)return;$('v-expect').textContent=`Expected in the app: ${v.expect}`;$('v-body').textContent=v.status?`HTTP ${v.status}\n${JSON.stringify(v.body,null,2)}`:'No response is sent (connection held or dropped).'}
+function showEndpoint(){const e=variants[Number($('v-endpoint').value)];const vs=$('v-variant');vs.replaceChildren();if(!e)return;e.variants.forEach((v,i)=>vs.appendChild(el('option',{value:String(i)},`${v.label}${v.status?' · '+v.status:''}`)));showVariant()}
+async function loadVariants(){try{variants=await api('variants');const sel=$('v-endpoint');const groups={};variants.forEach((e,i)=>{if(!groups[e.module]){groups[e.module]=el('optgroup',{label:e.module});sel.appendChild(groups[e.module])}groups[e.module].appendChild(el('option',{value:String(i)},`${e.title} · ${e.method} ${e.path}`))});showEndpoint()}catch{$('v-expect').textContent='Could not load API scenarios.'}}
+$('v-endpoint').onchange=showEndpoint;$('v-variant').onchange=showVariant;
+$('v-apply').onclick=()=>{const e=variants[Number($('v-endpoint').value)];const v=e&&e.variants[Number($('v-variant').value)];if(!v)return;api('variants/apply',{method:e.method,path:e.path,id:v.id,once:$('v-once').checked}).then(()=>{toast(`Applied: ${v.label}`);refresh()}).catch(x=>toast(x.message))};
+loadVariants();refresh();pollLogs();setInterval(refresh,3000);setInterval(pollLogs,1500);
+</script>
+</body>
+</html>
