@@ -38,6 +38,14 @@ When the app opens DigiLocker, eSign, AutoPay mandate or payment, you see a **FA
 
 Set the default outcome, seconds and auto webhooks per page in the **Hosted pages** tab. Browser tip: allow pop-ups for `localhost:8081`; mandate and payment pages open in a new tab on web.
 
+### Decentro (PAN details, mobile data pull, bank verification by Rs 1 UPI)
+
+core-server calls Decentro and Razorpay IFSC on fixed https addresses, so they reach the mock only when core-server's `.env` also has `HTTPS_PROXY=http://localhost:8090` and `NO_PROXY=localhost,127.0.0.1`. Turn the features on with `DECENTRO_PAN_DETAILS_ENABLED=true`, `DECENTRO_PAN_PREFILL_ENABLED=true`, `DECENTRO_RPD_ENABLED=true`.
+
+- Bank verification gives the app a link to a **FAKE PARTNER PAGE** "Rs 1 UPI payment". Its outcome (paid from savings / wallet, failed, expired) is what core-server's status poll and Decentro's callback report. The callback follows the page's auto-webhook setting, so switch it off to test polling only.
+- core-server caches PAN-details and data-pull answers per PAN / mobile number. Use a new PAN or mobile to see a different response type.
+- Choosing the `FAILED` status preset leaves the attempt pending until expiry: core-server checks for `FAILURE`. That is a real core-server bug the mock lets you reproduce.
+
 ## 4. Webhooks by hand
 
 **Webhooks** tab: choose an event (for example `mf_purchase.failed`), choose the object, **Preview**, edit if needed, **Send**. By default the object in the webhook is also stored, so core-server's follow-up GET sees the same data. The delivery result shows core-server's response.

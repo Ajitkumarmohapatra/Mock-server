@@ -1,5 +1,7 @@
 import type { Endpoint, Flow, ResourceType } from './types.ts';
 import { authFlow } from './auth.ts';
+import { decentroFlow } from './decentro.ts';
+import { ifscFlow } from './ifsc.ts';
 import { kycFormsFlow } from './kyc-forms.ts';
 import { mandatesFlow } from './mandates.ts';
 import { onboardingFlow } from './onboarding.ts';
@@ -11,7 +13,7 @@ import { redemptionsFlow } from './redemptions.ts';
 import { reportsFlow } from './reports.ts';
 import { schemesFlow } from './schemes.ts';
 
-export const flows: Flow[] = [authFlow, preVerificationFlow, onboardingFlow, kycFormsFlow, schemesFlow, mandatesFlow, purchasesFlow, paymentsFlow, plansFlow, redemptionsFlow, reportsFlow];
+export const flows: Flow[] = [authFlow, preVerificationFlow, onboardingFlow, kycFormsFlow, schemesFlow, mandatesFlow, purchasesFlow, paymentsFlow, plansFlow, redemptionsFlow, reportsFlow, decentroFlow, ifscFlow];
 
 export const endpoints: Endpoint[] = flows.flatMap((flow) => flow.endpoints);
 

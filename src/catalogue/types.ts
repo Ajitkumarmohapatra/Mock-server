@@ -29,6 +29,8 @@ export interface ResourceLink {
   idFrom?: 'param' | 'body' | 'query';
   /** Field name holding the id (default `id`), e.g. `decentro_txn_id` in the query string. */
   idKey?: string;
+  /** false when the response is an envelope, not the object itself (Decentro): keep the stored object as is. */
+  storeResponse?: boolean;
   /** Query param -> stored field, for list filtering. Comma-separated values match any. */
   filters?: Record<string, string>;
 }

@@ -79,7 +79,7 @@ function requestOnly(request: Record<string, unknown>, sample: PartnerObject): R
 function newObject(type: ResourceType, request: Record<string, unknown>): PartnerObject {
   const object = structuredClone(type.sample);
   applyRequest(object, request, type.sample);
-  object.id = type.idPrefix ? newStringId(type.idPrefix) : nextInteger();
+  object.id = type.idPrefix !== undefined ? newStringId(type.idPrefix) : nextInteger();
   if (type.oldId) object.old_id = nextInteger();
   for (const key of ['created_at', 'updated_at']) {
     if (key in object) object[key] = nowLike(type.sample[key]);
@@ -216,7 +216,7 @@ async function handle(req: Request, res: Response): Promise<void> {
 
   const ok = picked.status >= 200 && picked.status < 300;
   if (ok && link && type && object && link.op !== 'list') {
-    const isObject = rendered && typeof rendered === 'object' && !Array.isArray(rendered);
+    const isObject = link.storeResponse !== false && rendered && typeof rendered === 'object' && !Array.isArray(rendered);
     const saved = saveObject(type.type, { ...object, ...(isObject ? (rendered as PartnerObject) : {}), id: object.id });
     const extras = requestOnly(body, type.sample);
     if (Object.keys(extras).length > 0) setMeta(type.type, saved.id, extras);

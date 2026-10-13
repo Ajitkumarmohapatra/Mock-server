@@ -134,7 +134,10 @@ export function buildEvent(type: string, object: PartnerObject, previousAttribut
 export function followStore(objectType: string, id: string): void {
   for (const endpoint of endpoints) {
     if (endpoint.resource?.type !== objectType || endpoint.resource.op !== 'get') continue;
-    rulesFor(endpoint).pins[id] = { custom: { status: 200, headers: {}, bodyText: JSON.stringify({ '...': '{{res}}' }) } };
+    // An endpoint's own "stored" preset knows its envelope (Decentro); otherwise the object is the response.
+    rulesFor(endpoint).pins[id] = endpoint.presets.some((preset) => preset.id === 'stored')
+      ? { presetId: 'stored' }
+      : { custom: { status: 200, headers: {}, bodyText: JSON.stringify({ '...': '{{res}}' }) } };
   }
 }
 
