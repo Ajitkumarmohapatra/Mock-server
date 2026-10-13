@@ -67,6 +67,14 @@ const fetchRateLimited: Preset = {
 };
 
 const fetchPresets: Preset[] = [
+  {
+    id: 'stored',
+    label: '200 Current state (CREATED until the mandate page or a webhook sets the outcome)',
+    source: ['code'],
+    status: 200,
+    body: { '...': '{{res}}' },
+    note: 'Default. Returns the mandate as the mock holds it, so the hosted mandate page decides approval or rejection.',
+  },
   preset(
     'approved',
     '200 APPROVED: mandate authorised, SIP can be confirmed',
@@ -259,7 +267,7 @@ const fetchMandate: Endpoint = {
   reads: ['mandate_status (cast to Postgres enum CREATED|APPROVED|REJECTED|CANCELLED|SUBMITTED)', 'mandate_ref', 'rejected_reason'],
   docs: 'https://fintechprimitives.com/docs/api/#fetch-a-mandate',
   resource: { type: 'mandate', op: 'get', idFrom: 'param' },
-  defaultPreset: 'approved',
+  defaultPreset: 'stored',
   presets: fetchPresets,
 };
 

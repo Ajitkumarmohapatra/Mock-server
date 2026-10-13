@@ -166,7 +166,9 @@ async function handle(req: Request, res: Response): Promise<void> {
 
   const { endpoint, params } = match;
   const token = bearer(req);
-  if (token && !partnerStatus.issuedTokens.has(token)) partnerStatus.foreignTokenSeenAt = partnerStatus.lastCallAt;
+  // Tokens from an earlier run of the mock stay cached in core-server's fp_tokens; they carry ".mock-".
+  const ownToken = token !== null && (partnerStatus.issuedTokens.has(token) || token.includes('.mock-'));
+  if (token && !ownToken) partnerStatus.foreignTokenSeenAt = partnerStatus.lastCallAt;
 
   const link = endpoint.resource;
   const type = link ? resourceTypes.get(link.type) : undefined;

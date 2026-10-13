@@ -123,6 +123,14 @@ const notFound = v2Error(
 );
 
 const getPresets: Preset[] = [
+  {
+    id: 'stored',
+    label: '200 Current state (PENDING until the checkout page or a webhook sets the outcome)',
+    source: ['code'],
+    status: 200,
+    body: { '...': '{{res}}' },
+    note: 'Default. Returns the payment as the mock holds it, so the hosted checkout page decides success or failure.',
+  },
   preset('pending', '200 PENDING: checkout opened, money not yet debited', ['prod'], payment({ status: 'PENDING' })),
   preset(
     'pending_upi_uri',
@@ -375,7 +383,7 @@ const getPayment: Endpoint = {
   reads: getReads,
   docs: DOCS,
   resource: { type: 'payment', op: 'get', idFrom: 'param' },
-  defaultPreset: 'success',
+  defaultPreset: 'stored',
   presets: getPresets,
 };
 
