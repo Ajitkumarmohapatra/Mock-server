@@ -3,16 +3,19 @@ import express, { type Request, type Response } from 'express';
 import { getMeta, listObjects, type PartnerObject } from '../engine/store.ts';
 import { istDate, istTimestamp, istTimestampCompact } from '../engine/time.ts';
 import { addLog } from '../log.ts';
-import { isLocalUrl, publicUrl } from '../net.ts';
-import { applyObject, currentObject, deliverLater } from '../webhooks.ts';
+import { coreServerUrl, isLocalUrl, publicUrl } from '../net.ts';
+import { applyObject, currentObject, decentroRpdCallback, deliverLater } from '../webhooks.ts';
 
-type Kind = 'digilocker' | 'esign' | 'mandate' | 'checkout';
+type Kind = 'digilocker' | 'esign' | 'mandate' | 'checkout' | 'upi';
 
 interface Callback {
   method: 'GET' | 'POST';
   url: string | null;
   query?: Record<string, string>;
   form?: Record<string, string>;
+  json?: Record<string, unknown>;
+  /** Partner notifications (not browser redirects) are skipped when auto webhooks are off. */
+  notification?: boolean;
 }
 
 interface QueuedWebhook {
@@ -168,6 +171,54 @@ function checkoutOutcome(id: string, label: string, status: 'SUCCESS' | 'FAILED'
   };
 }
 
+/**
+ * Reverse penny drop: the user pays Rs 1 by UPI. The stored transaction drives core-server's status poll
+ * (GET /v3/payments/transaction/status); the callback is Decentro's v3 collections notification.
+ */
+function rpdOutcome(
+  id: string,
+  label: string,
+  status: 'SUCCESS' | 'FAILED' | 'EXPIRED',
+  description: string,
+  accountType: string | null,
+  errorKey: string | null = null,
+  providerMessage: string | null = null,
+): Outcome {
+  return {
+    id,
+    label,
+    apply: (txnId) => {
+      const txn = currentObject('rpd_transaction', txnId);
+      const paid = status === 'SUCCESS';
+      const reference = String(Math.floor(100_000_000_000 + Math.random() * 899_999_999_999));
+      const change: PartnerObject = {
+        transaction_status: status,
+        transaction_status_description: description,
+        payer_name: paid ? (txn.payer_name ?? 'Test User') : null,
+        payer_vpa: status === 'EXPIRED' ? null : (txn.payer_vpa ?? 'testuser@upi'),
+        payer_account_number: paid ? (accountType === 'PPIWALLET' ? 'PPIW0000XXXX1234' : 'XXXXXXXX1234') : null,
+        payer_account_ifsc: paid ? (accountType === 'PPIWALLET' ? 'PYTM0123456' : 'HDFC0000001') : null,
+        payer_account_type: accountType,
+        bank_reference_number: status === 'EXPIRED' ? null : reference,
+        npci_txn_id: status === 'EXPIRED' ? null : `YBL${randomBytes(16).toString('hex')}`,
+        transaction_authentication_timestamp: paid ? istTimestamp().slice(0, 19) + '.000000' : null,
+        error_key: errorKey,
+        provider_message: providerMessage,
+      };
+      const saved = applyObject('rpd_transaction', { ...txn, ...change });
+      return {
+        callback: {
+          method: 'POST',
+          url: `${coreServerUrl}/api/v1/decentro/rpd/callback`,
+          notification: true,
+          json: decentroRpdCallback(saved),
+        },
+        webhooks: [],
+      };
+    },
+  };
+}
+
 export const pageKinds: PageKind[] = [
   {
     kind: 'digilocker',
@@ -195,6 +246,18 @@ export const pageKinds: PageKind[] = [
       mandateOutcome('collect_expired', 'Rejected: Collect expired', false, 'Collect expired'),
       mandateOutcome('bank_declined', 'Rejected: Mandate declined by remitter bank', false, 'Mandate declined by remitter bank'),
       mandateOutcome('invalid_mpin', 'Rejected: Invalid MPIN', false, 'Invalid MPIN'),
+    ],
+  },
+  {
+    kind: 'upi',
+    label: 'Bank verification: Rs 1 UPI payment (Decentro reverse penny drop)',
+    objectType: 'rpd_transaction',
+    outcomes: [
+      rpdOutcome('success', 'Paid from a savings account', 'SUCCESS', 'Validation was successfully performed', 'SAVINGS'),
+      rpdOutcome('success_wallet', 'Paid from a wallet (PPI)', 'SUCCESS', 'Validation was successfully performed', 'PPIWALLET'),
+      rpdOutcome('failed_balance', 'Failed: insufficient balance', 'FAILED', 'Validation request failed', null, 'error_provider_error', 'Insufficient balance in the account'),
+      rpdOutcome('failed_blocked', 'Failed: not permitted by beneficiary bank', 'FAILED', 'Validation request failed', null, 'error_validation_blocked', 'Transaction not permitted by the beneficiary bank.'),
+      rpdOutcome('expired', 'Not paid: link expired', 'EXPIRED', 'Validation link expired', null),
     ],
   },
   {
@@ -285,8 +348,12 @@ async function sendCallback(callback: Callback): Promise<{ url: string | null; s
     const response = await fetch(url, {
       method: callback.method,
       redirect: 'manual',
-      headers: callback.form ? { 'content-type': 'application/x-www-form-urlencoded' } : undefined,
-      body: callback.form ? new URLSearchParams(callback.form).toString() : undefined,
+      headers: callback.form
+        ? { 'content-type': 'application/x-www-form-urlencoded' }
+        : callback.json
+          ? { 'content-type': 'application/json' }
+          : undefined,
+      body: callback.form ? new URLSearchParams(callback.form).toString() : callback.json ? JSON.stringify(callback.json) : undefined,
       signal: AbortSignal.timeout(20_000),
     });
     return { url: url.toString(), status: response.status, location: response.headers.get('location'), error: null };
@@ -406,8 +473,10 @@ pagesRouter.post('/:kind/:id/complete', async (req: Request, res: Response) => {
     return;
   }
   const { callback, webhooks } = outcome.apply(id);
-  const sent = await sendCallback(callback);
   const auto = settings.get(page.kind)!.autoWebhooks;
+  const sent = callback.notification && !auto
+    ? { url: callback.url, status: 0, location: null, error: null as string | null }
+    : await sendCallback(callback);
   if (auto) {
     for (const hook of webhooks) deliverLater(hook.type, hook.objectType, hook.id, hook.delayMs, hook.change);
   }

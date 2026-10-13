@@ -14,7 +14,11 @@ export interface WebhookType {
   objectType: string;
   label: string;
   source: Source[];
+  /** core-server route the event is posted to (default: the FP webhook route). */
+  path?: string;
 }
+
+const DECENTRO_RPD_CALLBACK_PATH = '/api/v1/decentro/rpd/callback';
 
 const PROD: Source[] = ['prod'];
 const DOCS: Source[] = ['docs'];
@@ -47,6 +51,13 @@ export const webhookTypes: WebhookType[] = [
   ...events('mf_purchase', 'mf_purchase', ['created', 'confirmed', 'submitted', 'successful', 'failed'], ['cancelled', 'reversed', 'review_completed']),
   ...events('mf_purchase_plan', 'mf_purchase_plan', ['created', 'activated', 'cancelled', 'failed'], ['completed']),
   ...events('mf_redemption', 'mf_redemption', ['created', 'confirmed', 'submitted', 'successful', 'failed'], ['cancelled', 'reversed']),
+  ...(['SUCCESS', 'FAILED', 'EXPIRED'] as const).map((status) => ({
+    type: `decentro.rpd_callback.${status.toLowerCase()}`,
+    objectType: 'rpd_transaction',
+    label: `Decentro bank verification (Rs 1 UPI): callback ${status} (v3 collections shape)`,
+    source: ['docs'] as Source[],
+    path: DECENTRO_RPD_CALLBACK_PATH,
+  })),
   ...events('pre_verification', 'pre_verification', [], ['accepted', 'completed']).map((item) => ({
     ...item,
     label: `${item.label}: core-server has no handler, stores it as failed`,
@@ -87,7 +98,32 @@ export function currentObject(objectType: string, id: string): PartnerObject {
   return { ...structuredClone(sample), id: typeof sample.id === 'number' ? Number(id) : id };
 }
 
+/**
+ * Decentro v3 collections callback (documented; no real one has reached prod yet). core-server reads
+ * decentro_txn_id / reference_id, transaction_status and the payer_* fields.
+ */
+export function decentroRpdCallback(object: PartnerObject, status?: string): Record<string, unknown> {
+  return {
+    callback_attempt: 1,
+    callback_txn_id: randomBytes(16).toString('hex').toUpperCase(),
+    consumer_urn: object.consumer_urn ?? null,
+    reference_id: object.reference_id ?? null,
+    decentro_txn_id: object.id,
+    transaction_status: status ?? object.transaction_status,
+    amount: 1,
+    payer_name: object.payer_name ?? null,
+    payer_vpa: object.payer_vpa ?? null,
+    payer_account_number: object.payer_account_number ?? null,
+    payer_account_ifsc: object.payer_account_ifsc ?? null,
+    bank_reference_number: object.bank_reference_number ?? null,
+    transaction_authentication_timestamp: object.transaction_authentication_timestamp ?? null,
+    collection_type: 'Reverse Penny Drop',
+  };
+}
+
 export function buildEvent(type: string, object: PartnerObject, previousAttributes: unknown = null) {
+  const webhook = webhookTypes.find((item) => item.type === type);
+  if (webhook?.path === DECENTRO_RPD_CALLBACK_PATH) return decentroRpdCallback(object, type.split('.').pop()?.toUpperCase());
   return { id: eventId(), object: 'event', type, data: { object, previous_attributes: previousAttributes }, time: istTimestampCompact() };
 }
 
@@ -109,12 +145,13 @@ export function applyObject(objectType: string, object: PartnerObject): PartnerO
   return saved;
 }
 
-export async function deliver(payload: { id?: string; type?: string }, auto = false): Promise<Delivery> {
+export async function deliver(payload: Record<string, unknown>, auto = false, path?: string): Promise<Delivery> {
+  const target = path ? `${coreServerUrl}${path}` : webhookTarget;
   const delivery: Delivery = {
     id: nextDeliveryId++,
     at: new Date().toISOString(),
-    type: String(payload.type ?? ''),
-    eventId: String(payload.id ?? ''),
+    type: String(payload.type ?? (payload.collection_type ? `decentro.rpd_callback.${String(payload.transaction_status).toLowerCase()}` : '')),
+    eventId: String(payload.id ?? payload.callback_txn_id ?? ''),
     status: 0,
     ok: false,
     responseBody: null,
@@ -125,12 +162,12 @@ export async function deliver(payload: { id?: string; type?: string }, auto = fa
   deliveries.push(delivery);
   if (deliveries.length > 200) deliveries.splice(0, deliveries.length - 200);
 
-  if (!isLocalUrl(webhookTarget)) {
-    delivery.error = `Refusing to send to ${webhookTarget}: webhooks only go to a local core-server.`;
+  if (!isLocalUrl(target)) {
+    delivery.error = `Refusing to send to ${target}: webhooks only go to a local core-server.`;
     return delivery;
   }
   try {
-    const response = await fetch(webhookTarget, {
+    const response = await fetch(target, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json, text/plain, */*', 'user-agent': 'axios/1.18.1' },
       body: JSON.stringify(payload),
@@ -145,7 +182,7 @@ export async function deliver(payload: { id?: string; type?: string }, auto = fa
       delivery.responseBody = text;
     }
   } catch (error) {
-    delivery.error = `core-server not reachable at ${webhookTarget}: ${(error as Error).message}`;
+    delivery.error = `core-server not reachable at ${target}: ${(error as Error).message}`;
   }
   return delivery;
 }
@@ -155,7 +192,7 @@ export function deliverLater(type: string, objectType: string, id: string, delay
   setTimeout(() => {
     const current = currentObject(objectType, id);
     const object = applyObject(objectType, { ...current, ...change, id: current.id });
-    void deliver(buildEvent(type, object), true);
+    void deliver(buildEvent(type, object), true, webhookTypes.find((item) => item.type === type)?.path);
   }, delayMs);
 }
 
@@ -173,7 +210,7 @@ webhookRouter.post('/preview', (req: Request, res: Response) => {
     return;
   }
   const resourceId = String(req.body?.resourceId ?? '').trim() || String(resourceTypes.get(type.objectType)?.sample.id ?? '');
-  res.json({ payload: buildEvent(type.type, currentObject(type.objectType, resourceId)), target: webhookTarget });
+  res.json({ payload: buildEvent(type.type, currentObject(type.objectType, resourceId)), target: type.path ? `${coreServerUrl}${type.path}` : webhookTarget });
 });
 
 /**
@@ -182,16 +219,22 @@ webhookRouter.post('/preview', (req: Request, res: Response) => {
  */
 webhookRouter.post('/send', async (req: Request, res: Response) => {
   const payload = req.body?.payload;
-  if (!payload || typeof payload !== 'object' || typeof payload.type !== 'string') {
-    res.status(400).json({ error: 'payload must be a JSON event object with a "type".' });
+  if (!payload || typeof payload !== 'object') {
+    res.status(400).json({ error: 'payload must be a JSON object.' });
     return;
   }
-  const object = payload.data?.object;
-  const type = webhookTypes.find((item) => item.type === payload.type);
-  if (req.body?.applyToObject !== false && type && object && typeof object === 'object' && object.id !== undefined) {
-    applyObject(type.objectType, object);
+  const type = webhookTypes.find((item) => item.type === (req.body?.type ?? payload.type));
+  if (!type && typeof payload.type !== 'string') {
+    res.status(400).json({ error: 'Send an FP event with a "type", or pass "type" next to the payload.' });
+    return;
   }
-  res.json(await deliver(payload));
+  const isDecentro = type?.path === DECENTRO_RPD_CALLBACK_PATH;
+  const object = isDecentro ? { ...payload, id: payload.decentro_txn_id } : payload.data?.object;
+  if (req.body?.applyToObject !== false && type && object && typeof object === 'object' && object.id !== undefined) {
+    const { callback_attempt, callback_txn_id, collection_type, amount, decentro_txn_id, ...fields } = object;
+    applyObject(type.objectType, isDecentro ? fields : object);
+  }
+  res.json(await deliver(payload, false, type?.path));
 });
 
 webhookRouter.get('/deliveries', (_req: Request, res: Response) => {

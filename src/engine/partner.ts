@@ -26,9 +26,19 @@ const compiled = endpoints
   // literal routes (e.g. /v2/auth/cybrillapoa/token) win over parameterised ones
   .sort((a, b) => a.params - b.params);
 
-export function matchEndpoint(method: string, path: string): { endpoint: Endpoint; params: Record<string, string> } | null {
+/**
+ * `proxiedHost` is set when core-server reached the mock through HTTPS_PROXY (absolute-form request,
+ * e.g. `POST https://in.decentro.tech/...`). Such requests only match endpoints declared for that host;
+ * endpoints without a host (FP, reached directly via FP_BASE_URL) only match direct requests.
+ */
+export function matchEndpoint(
+  method: string,
+  path: string,
+  proxiedHost: string | null = null,
+): { endpoint: Endpoint; params: Record<string, string> } | null {
   for (const { endpoint, pattern } of compiled) {
     if (endpoint.method !== method) continue;
+    if ((endpoint.host ?? null) !== proxiedHost) continue;
     const match = pattern.exec(path);
     if (match) return { endpoint, params: { ...(match.groups ?? {}) } };
   }
@@ -144,7 +154,8 @@ function sleep(ms: number): Promise<void> {
 async function handle(req: Request, res: Response): Promise<void> {
   const started = Date.now();
   const path = req.path;
-  const match = matchEndpoint(req.method, path);
+  const proxiedHost = /^https?:\/\//i.test(req.originalUrl) ? new URL(req.originalUrl).host.toLowerCase() : null;
+  const match = matchEndpoint(req.method, path, proxiedHost);
   const body = requestBody(req);
   const query = Object.fromEntries(Object.entries(req.query).map(([key, value]) => [key, String(value)]));
   partnerStatus.lastCallAt = new Date().toISOString();
@@ -154,11 +165,11 @@ async function handle(req: Request, res: Response): Promise<void> {
       error: {
         status: 501,
         code: 'mock_route_not_found',
-        message: `The partner mock has no route for ${req.method} ${path}. Nothing was forwarded to a real partner.`,
+        message: `The partner mock has no route for ${req.method} ${proxiedHost ?? ''}${path}. Nothing was forwarded to a real partner.`,
         errors: null,
       },
     };
-    partnerStatus.unmatched = [{ at: partnerStatus.lastCallAt, method: req.method, path }, ...partnerStatus.unmatched].slice(0, 20);
+    partnerStatus.unmatched = [{ at: partnerStatus.lastCallAt, method: req.method, path: `${proxiedHost ?? ''}${path}` }, ...partnerStatus.unmatched].slice(0, 20);
     res.status(501).json(payload);
     addLog({ method: req.method, path: req.originalUrl, status: 501, durationMs: Date.now() - started, scenario: 'unmatched', request: body, response: payload, note: 'No mock route' });
     return;
@@ -182,7 +193,8 @@ async function handle(req: Request, res: Response): Promise<void> {
     } else if (link.op === 'list') {
       list = listObjects(type.type).filter((item) => matchesFilters(item, { ...params, ...query }, link.filters ?? {}));
     } else {
-      const id = link.idFrom === 'body' ? body.id : params.id;
+      const key = link.idKey ?? 'id';
+      const id = link.idFrom === 'body' ? body[key] : link.idFrom === 'query' ? query[key] : params[key];
       if (id !== undefined && id !== null && id !== '') {
         object = existingObject(type, String(id));
         if (link.op === 'update' || link.op === 'action') applyRequest(object, body, type.sample);

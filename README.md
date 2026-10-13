@@ -1,4 +1,4 @@
-# BlinkMoney partner mock (Fintech Primitives + Cybrilla POA)
+# BlinkMoney partner mock (Fintech Primitives, Cybrilla POA, Decentro, Razorpay IFSC)
 
 A local fake of the partner APIs that BlinkMoney's **real** core-server calls. core-server, its database, its business logic and the app all run for real; only the partner answers are simulated, and QA chooses what they are.
 
@@ -31,9 +31,13 @@ FP_BASE_URL=http://localhost:8090
 FP_PRE_VER_BASE_URL=http://localhost:8090
 BACKEND_DOMAIN=http://localhost
 FRONTEND_DOMAIN=http://localhost:8081
+HTTPS_PROXY=http://localhost:8090
+NO_PROXY=localhost,127.0.0.1
 ```
 
-All four must be in the local `.env`: core-server fills missing keys from AWS SSM, which would point at the real partner and the UAT backend. The mock reads core-server's `.env` at start and on the dashboard header and shows **SAFE** or exactly what to fix.
+core-server hardcodes Decentro (`https://in.decentro.tech`, `https://api.decentro.tech`) and Razorpay IFSC (`https://ifsc.razorpay.com`). `HTTPS_PROXY` makes core-server's HTTP client send those requests to the mock as plain HTTP; any other external https call also lands on the mock and gets a local 501 (fail closed). `NO_PROXY` keeps calls to localhost direct.
+
+All of these must be in the local `.env`: core-server fills missing keys from AWS SSM, which would point at the real partner and the UAT backend. The mock reads core-server's `.env` at start and on the dashboard header and shows **SAFE** or exactly what to fix.
 
 When switching core-server between the real partner and the mock, clear its cached partner tokens (they are kept 25 minutes):
 

@@ -26,7 +26,9 @@ export interface ResourceLink {
   type: string;
   op: 'create' | 'get' | 'update' | 'list' | 'action';
   /** Where the object id comes from for get/update/action. */
-  idFrom?: 'param' | 'body';
+  idFrom?: 'param' | 'body' | 'query';
+  /** Field name holding the id (default `id`), e.g. `decentro_txn_id` in the query string. */
+  idKey?: string;
   /** Query param -> stored field, for list filtering. Comma-separated values match any. */
   filters?: Record<string, string>;
 }
@@ -34,8 +36,11 @@ export interface ResourceLink {
 export interface Endpoint {
   id: string;
   flow: string;
-  partner: 'FP' | 'Cybrilla POA';
+  /** 'FP', 'Cybrilla POA', 'Decentro', 'Razorpay', ... */
+  partner: string;
   method: Method;
+  /** Partner host for APIs reached through HTTPS_PROXY (hardcoded URLs in core-server), e.g. in.decentro.tech. */
+  host?: string;
   path: string;
   title: string;
   caller: string;

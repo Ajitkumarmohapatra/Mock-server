@@ -19,7 +19,7 @@ function printBanner(): void {
   const presets = endpoints.reduce((sum, endpoint) => sum + endpoint.presets.length, 0);
   const lines = [
     '',
-    '  BlinkMoney PARTNER MOCK (Fintech Primitives + Cybrilla POA)',
+    '  BlinkMoney PARTNER MOCK (Fintech Primitives, Cybrilla POA, Decentro, Razorpay IFSC)',
     `  ${flows.length} flows, ${endpoints.length} partner APIs, ${presets} response types. Nothing is forwarded to real partners.`,
     '',
     `  QA dashboard        ${dashboardUrl}`,
@@ -32,6 +32,8 @@ function printBanner(): void {
     `    FP_PRE_VER_BASE_URL=http://localhost:${port}`,
     '    BACKEND_DOMAIN=http://localhost',
     '    FRONTEND_DOMAIN=http://localhost:8081',
+    `    HTTPS_PROXY=http://localhost:${port}      (Decentro, Razorpay IFSC: hardcoded https URLs)`,
+    '    NO_PROXY=localhost,127.0.0.1',
     '',
     `  Checked ${preflight.envPath}:`,
     ...preflight.checks.map((check) => `    ${marks[check.level]}  ${check.message}`),

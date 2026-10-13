@@ -1612,7 +1612,7 @@ async function sendWebhook(button) {
   let payload;
   try { payload = JSON.parse(w.payloadText); } catch (error) { toast('Payload is not valid JSON: ' + error.message, 'err'); return; }
   await act(button, async () => {
-    w.result = await api('/webhooks/send', { payload });
+    w.result = await api('/webhooks/send', { payload, type: w.type || undefined });
     renderWhResult();
     loadDeliveries();
     return w.result;
