@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "partner-mock",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file-if-exists=.env", "src/server.ts"],
+      "env": { "MOCK_NO_OPEN": "1" },
+      "port": 8090
+    }
+  ]
+}

@@ -1,69 +1,59 @@
-import { constants, createCipheriv, publicEncrypt, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import { createApp } from '../src/app.ts';
-import { mockPublicKey } from '../src/mock/envelope.ts';
+
+export interface Reply {
+  status: number;
+  headers: Headers;
+  body: any;
+}
 
 export interface Mock {
   base: string;
-  call: (method: string, path: string, body?: unknown) => Promise<{ status: number; body: any; headers: Headers }>;
-  control: (path: string, body?: unknown) => Promise<any>;
-  close: () => Promise<void>;
+  call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<Reply>;
+  control(path: string, body?: unknown): Promise<any>;
+  close(): Promise<void>;
 }
 
-export const APP_HEADERS = {
-  'Content-Type': 'application/json',
-  client: 'blinkmoney-mobile',
-  platform: 'ios',
-  'app-env': 'uat',
-  Authorization: 'Bearer mock-token',
-};
+async function read(response: Response): Promise<Reply> {
+  const text = await response.text();
+  let body: unknown = text;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = text;
+  }
+  return { status: response.status, headers: response.headers, body };
+}
 
-export async function startMock(scenario = 'new-user'): Promise<Mock> {
-  const server = createApp(scenario).listen(0, '127.0.0.1');
-  await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+/** Starts the mock on a random loopback port. Set env (CORE_SERVER_URL...) before calling. */
+export async function startMock(): Promise<Mock> {
+  process.env.MOCK_NO_OPEN = '1';
+  const { createApp } = await import('../src/app.ts');
+  const server = createApp().listen(0, '127.0.0.1');
+  await once(server, 'listening');
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const call = async (method: string, path: string, body?: unknown) => {
-    const res = await fetch(base + path, {
-      method,
-      headers: APP_HEADERS,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      redirect: 'manual',
-    });
-    const text = await res.text();
-    let parsed: unknown = text;
-    try {
-      parsed = text ? JSON.parse(text) : null;
-    } catch {
-      parsed = text;
-    }
-    return { status: res.status, body: parsed as any, headers: res.headers };
-  };
-  const control = async (path: string, body?: unknown) => {
-    const res = await fetch(`${base}/__mock/api/${path}`, {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    return res.json();
-  };
-  await control('delay', { seconds: 0 });
+
   return {
     base,
-    call,
-    control,
+    async call(method, path, body, headers = {}) {
+      const isForm = headers['content-type']?.includes('x-www-form-urlencoded');
+      const response = await fetch(base + path, {
+        method,
+        headers: body === undefined ? headers : { 'content-type': 'application/json', ...headers },
+        body: body === undefined ? undefined : isForm ? String(body) : JSON.stringify(body),
+      });
+      return read(response);
+    },
+    async control(path, body) {
+      const response = await fetch(`${base}/__mock/api${path}`, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const reply = await read(response);
+      if (reply.status >= 400) throw new Error(`control ${path} -> ${reply.status} ${JSON.stringify(reply.body)}`);
+      return reply.body;
+    },
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }
-
-export function encrypt(payload: unknown) {
-  const key = randomBytes(32);
-  const iv = randomBytes(16);
-  const cipher = createCipheriv('aes-256-cbc', key, iv);
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(payload)), cipher.final()]);
-  const publicKey = `-----BEGIN PUBLIC KEY-----\n${mockPublicKey}\n-----END PUBLIC KEY-----`;
-  const encryptedKey = publicEncrypt({ key: publicKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, key);
-  return { encryptedKey: encryptedKey.toString('base64'), iv: iv.toString('base64'), encrypted: encrypted.toString('base64') };
-}
-
-export const PNG_SIGNATURE =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';

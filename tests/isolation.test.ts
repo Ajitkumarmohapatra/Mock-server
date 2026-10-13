@@ -8,6 +8,8 @@ import { startMock, type Mock } from './helpers.ts';
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url));
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1']);
+/** The only files allowed to make HTTP calls, both to a local core-server only. */
+const OUTBOUND_ALLOWED = ['webhooks.ts', 'hosted.ts'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -16,18 +18,18 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-describe('offline isolation', () => {
+describe('never reaches a real partner', () => {
   const hosts: string[] = [];
   const original = net.Socket.prototype.connect;
   let mock: Mock;
 
   before(async () => {
     net.Socket.prototype.connect = function (this: net.Socket, ...args: unknown[]) {
-      const first = args[0] as { host?: string; port?: number } | number;
+      const first = args[0] as { host?: string } | number;
       hosts.push(typeof first === 'object' && first ? (first.host ?? 'localhost') : String(args[1] ?? 'localhost'));
       return (original as (...a: unknown[]) => net.Socket).apply(this, args);
     } as typeof net.Socket.prototype.connect;
-    mock = await startMock('active-investor');
+    mock = await startMock();
   });
 
   after(async () => {
@@ -35,37 +37,30 @@ describe('offline isolation', () => {
     await mock.close();
   });
 
-  it('serves a full set of app reads and writes without any non-loopback connection', async () => {
-    const paths = [
-      '/api/v1/users/USR10000001',
-      '/api/v1/users/USR10000001/bank-accounts',
-      '/api/v1/wealth/investment-order',
-      '/api/v1/wealth/portfolio/summary',
-      '/api/v1/wealth/funds',
-      '/api/v1/wealth/transactions?page=1&pageSize=100',
-      '/api/v1/wealth/kyc/status',
-      '/api/v1/lookup/ifsc?ifsc=HDFC0001234',
-      '/api/v1/faqs?set=help_center',
-      '/api/v1/lamf/serviceability',
-    ];
-    for (const path of paths) await mock.call('GET', path);
-    await mock.call('POST', '/api/v1/bank/verification/initiate');
-    await mock.call('POST', '/api/v1/auth/otp/request', { channel: 'mobile', identifier: '+919000000001' });
+  it('answers partner calls, including unknown routes, without any non-loopback connection', async () => {
+    await mock.call('POST', '/v2/auth/cybrillapoa/token', 'client_id=a&client_secret=b&grant_type=client_credentials', {
+      'content-type': 'application/x-www-form-urlencoded',
+    });
+    const created = await mock.call('POST', '/poa/pre_verifications', { investor_identifier: 'ABCPE1234F', pan: { value: 'ABCPE1234F' } });
+    await mock.call('GET', `/poa/pre_verifications/${created.body.id}`);
+    const unknown = await mock.call('GET', '/v2/something_not_mocked');
+    assert.equal(unknown.status, 501);
     assert.ok(hosts.length > 0);
-    assert.deepEqual(hosts.filter((h) => !LOOPBACK.has(h)), []);
+    assert.deepEqual(hosts.filter((host) => !LOOPBACK.has(host)), []);
   });
 
-  it('contains no outbound HTTP client or hard-coded partner host in server code', () => {
+  it('has no HTTP client outside the two local-only senders, and those check isLocalUrl', () => {
     const offenders: string[] = [];
     for (const file of sourceFiles(SRC)) {
       const text = readFileSync(file, 'utf8');
-      if (/\bhttps?\.request\(|\baxios\b|\bundici\b/.test(text)) offenders.push(`${file}: HTTP client`);
-      if (!file.includes('dashboard') && /\bfetch\(/.test(text.replace(/<script>[\s\S]*?<\/script>/g, ''))) {
-        offenders.push(`${file}: fetch`);
+      if (/\bhttps?\.(request|get)\(|from ['"](axios|undici|node-fetch|got)['"]|require\(['"](axios|undici)['"]\)/.test(text)) {
+        offenders.push(`${file}: HTTP client`);
       }
-      for (const match of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
-        const host = match[1];
-        if (!['localhost', '10.0.2.2'].includes(host) && !host.endsWith('.test')) offenders.push(`${file}: ${match[0]}`);
+      const allowed = OUTBOUND_ALLOWED.some((name) => file.endsWith(name));
+      const serverCode = text.replace(/<script>[\s\S]*?<\/script>/g, '');
+      if (/\bfetch\(/.test(serverCode)) {
+        if (!allowed) offenders.push(`${file}: fetch`);
+        else if (!/isLocalUrl\(/.test(text)) offenders.push(`${file}: fetch without isLocalUrl guard`);
       }
     }
     assert.deepEqual(offenders, []);

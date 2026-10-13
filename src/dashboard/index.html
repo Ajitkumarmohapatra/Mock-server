@@ -3,218 +3,1952 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BlinkMoney Mock QA</title>
+<title>Partner Mock QA</title>
+<link rel="icon" href="data:,">
 <style>
-:root{--bg:#f5f7f4;--card:#fff;--text:#16211a;--muted:#5d6b61;--line:#dde4dc;--accent:#2f7a2a;--accent-soft:#e3f1df;--warn:#8a5a00;--warn-soft:#fff3d6;--bad:#b42318;--bad-soft:#fde8e6;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1511;--card:#18211b;--text:#e6eee7;--muted:#9aa89e;--line:#2a362d;--accent:#7fc76f;--accent-soft:#1f3320;--warn:#f0c46a;--warn-soft:#3a2f12;--bad:#ff8b80;--bad-soft:#3d1c19}}
+:root{
+  --bg:#f4f5f7;--card:#fff;--text:#1a1f26;--muted:#5d6876;--line:#e1e5ea;--line2:#cbd2da;
+  --accent:#2453c9;--accent-soft:#e7edfb;--ok:#18794e;--ok-soft:#e3f4ea;--warn:#8f5b00;--warn-soft:#fff1d1;
+  --bad:#c42b1c;--bad-soft:#fde9e7;--purple:#6b3fb8;--purple-soft:#efe8fb;--slate:#475569;--slate-soft:#eceff3;
+  --teal:#0f766e;--teal-soft:#dcf3ef;--on:#fff;--focus:0 0 0 3px rgba(36,83,201,.3);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--radius:10px;
+  --m-get:#dfe9ff;--m-get-t:#1d4ed8;--m-post:#dcf2e4;--m-post-t:#13703f;--m-patch:#ffefd2;--m-patch-t:#8a5300;--m-del:#fde3e1;--m-del-t:#b42318;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111418;--card:#191d23;--text:#e4e8ee;--muted:#9aa5b3;--line:#2a3039;--line2:#3b434e;
+  --accent:#7aa2ff;--accent-soft:#1d2840;--ok:#5cc58c;--ok-soft:#173326;--warn:#f0c060;--warn-soft:#3a2e12;
+  --bad:#ff8a7d;--bad-soft:#3d1d1a;--purple:#b99cf5;--purple-soft:#2b2140;--slate:#a8b3c2;--slate-soft:#262c35;
+  --teal:#5fd3c5;--teal-soft:#14302d;--on:#12161b;--focus:0 0 0 3px rgba(122,162,255,.4);
+  --m-get:#1d2a4a;--m-get-t:#9db8ff;--m-post:#173326;--m-post-t:#7ad3a0;--m-patch:#3a2e12;--m-patch-t:#f0c060;--m-del:#3d1d1a;--m-del-t:#ff8a7d;
+}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,system-ui,sans-serif}
-header{padding:16px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
-h1{font-size:18px;margin:0}
-h2{font-size:15px;margin:0 0 10px}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;padding:16px;max-width:1500px;margin:0 auto}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
-section.wide{grid-column:1/-1}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:var(--accent-soft);color:var(--accent)}
-.pill.warn{background:var(--warn-soft);color:var(--warn)}
-.pill.bad{background:var(--bad-soft);color:var(--bad)}
-.muted{color:var(--muted)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
-label{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
-select,input,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
-textarea{width:100%;min-height:60px;font-family:var(--mono);font-size:12px}
-button{font:inherit;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
-button.ghost{background:transparent;color:var(--accent)}
-button.small{padding:3px 8px;font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-code,.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
-.box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;overflow:auto;max-height:320px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-tr.log{cursor:pointer}
-tr.log:hover{background:var(--accent-soft)}
-.s2{color:var(--accent)}.s4,.s0{color:var(--warn)}.s5{color:var(--bad)}
-pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;max-width:90vw}
-@media (max-width:600px){main{padding:8px;gap:10px}header{padding:12px}}
+[hidden]{display:none!important}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+h1,h2,h3,h4{margin:0;line-height:1.3}
+h2{font-size:16px}h3{font-size:14px}
+h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}
+button{font:inherit;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:var(--on);border-radius:8px;padding:7px 12px;cursor:pointer;line-height:1.2}
+button:hover{filter:brightness(1.06)}
+button.ghost{background:transparent;color:var(--accent);border-color:var(--line2)}
+button.ghost:hover{background:var(--accent-soft);filter:none}
+button.danger{background:var(--bad);border-color:var(--bad);color:var(--on)}
+button.ghost.danger{background:transparent;color:var(--bad);border-color:var(--line2)}
+button.ghost.danger:hover{background:var(--bad-soft)}
+button.small{padding:4px 9px;font-size:12.5px}
+button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+button.icon{background:transparent;border:0;color:var(--muted);padding:0 5px;font-size:15px;line-height:1}
+button.icon:hover{color:var(--bad)}
+button.linkish{background:none;border:0;color:var(--text);padding:2px 0;font-weight:500;text-align:left;display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+button.linkish:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;max-width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:var(--focus)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+textarea.code{display:block;width:100%;font-family:var(--mono);font-size:12.5px;line-height:1.5;resize:vertical;tab-size:2;white-space:pre;overflow:auto}
+textarea.big{min-height:440px}
+[aria-invalid=true]{border-color:var(--bad)!important}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:3px}
+label.check{display:flex;gap:8px;align-items:center;font-weight:500;color:var(--text);font-size:13.5px;cursor:pointer;margin:8px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.help{color:var(--muted);margin:4px 0 12px;max-width:900px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.spacer{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;min-width:0}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.count{display:inline-block;min-width:22px;padding:0 7px;border-radius:99px;background:var(--slate-soft);color:var(--slate);font-size:12px;font-weight:600;text-align:center;line-height:1.6}
+.empty{color:var(--muted);font-style:italic;margin:8px 0}
+.bad-t{color:var(--bad)}
+
+/* header */
+header.top{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px 12px}
+.top-row{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+.live{display:inline-flex;align-items:center;gap:10px;background:var(--ok);color:var(--on);font-weight:800;letter-spacing:.06em;font-size:19px;padding:9px 18px;border-radius:10px;white-space:nowrap}
+.live .pulse{width:10px;height:10px;border-radius:50%;background:var(--on);animation:pulse 1.6s infinite}
+.live.down{background:var(--bad)}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live .pulse{animation:none}}
+.facts{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13px;flex:1;min-width:280px}
+.facts .k{color:var(--muted);margin-right:5px}
+.pf{margin-top:12px;border-radius:8px;padding:8px 12px;border:1px solid transparent}
+.pf-safe{background:var(--ok-soft)}
+.pf-unsafe{background:var(--bad-soft);border-color:var(--bad)}
+.pf summary{cursor:pointer}
+.pf-badge{display:inline-block;font-weight:800;letter-spacing:.05em;padding:1px 9px;border-radius:6px;color:var(--on);background:var(--ok);margin-right:6px}
+.pf-unsafe .pf-badge{background:var(--bad)}
+.chks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.chk{display:flex;gap:8px;font-size:13px;align-items:baseline}
+.chk-l{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;flex:none;color:var(--on)}
+.chk-ok .chk-l{background:var(--ok)}.chk-warn .chk-l{background:var(--warn)}.chk-error .chk-l{background:var(--bad)}
+.banner{margin-top:10px;border-radius:8px;padding:8px 12px;border:1px solid transparent}
+.banner.bad{background:var(--bad-soft);border-color:var(--bad)}
+.banner.warn{background:var(--warn-soft);border-color:var(--warn)}
+.banner.ok{background:var(--ok-soft);border-color:var(--ok)}
+.banner ul{margin:6px 0 0;padding-left:18px;font-family:var(--mono);font-size:12.5px}
+
+/* tabs */
+.tabs{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:2px;padding:0 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:12px 14px 9px}
+.tab:hover{color:var(--text);filter:none}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.tab .count{margin-left:6px}
+main{padding:16px 20px 48px;max-width:1720px;margin:0 auto}
+
+/* apis tab */
+.apis{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+.sidebar{position:sticky;top:62px;max-height:calc(100vh - 78px);overflow:auto;padding:12px}
+.sidebar input[type=search]{width:100%}
+.side-tools{display:flex;gap:6px;margin:8px 0 2px;flex-wrap:wrap}
+.flow{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.flow-h{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:var(--text);padding:6px 4px;text-align:left;font-size:14px;border-radius:6px}
+.flow-h:hover{background:var(--slate-soft);filter:none}
+.caret{width:12px;color:var(--muted)}
+.flow-name{flex:1}
+.flow-d{margin:0 4px 6px 24px;font-size:12px;color:var(--muted)}
+.eps{list-style:none;margin:0;padding:0}
+.ep{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;color:var(--text);padding:7px 8px;border-radius:8px;font-weight:400}
+.ep:hover{background:var(--slate-soft);filter:none}
+.ep.sel{background:var(--accent-soft);border-color:var(--accent)}
+.ep-top{display:flex;align-items:center;gap:6px}
+.ep-path{font-family:var(--mono);font-size:12px;flex:1;overflow-wrap:anywhere}
+.ep-calls{font-size:11px;color:var(--muted);background:var(--slate-soft);border-radius:99px;padding:0 7px;flex:none}
+.ep-title{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.ep-using{display:block;font-size:11.5px;color:var(--warn);margin-top:2px}
+.ep-hint{display:block;font-size:11.5px;color:var(--accent);margin-top:2px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--warn);flex:none}
+.m{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 5px;border-radius:4px;min-width:44px;text-align:center;flex:none;background:var(--slate-soft);color:var(--slate)}
+.m-GET{background:var(--m-get);color:var(--m-get-t)}.m-POST{background:var(--m-post);color:var(--m-post-t)}
+.m-PATCH,.m-PUT{background:var(--m-patch);color:var(--m-patch-t)}.m-DELETE{background:var(--m-del);color:var(--m-del-t)}
+.st{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:99px;flex:none;white-space:nowrap}
+.st-ok{background:var(--ok-soft);color:var(--ok)}.st-warn{background:var(--warn-soft);color:var(--warn)}
+.st-bad{background:var(--bad-soft);color:var(--bad)}.st-neutral{background:var(--slate-soft);color:var(--slate)}
+.src{display:inline-block;font-size:11px;font-weight:600;padding:0 7px;border-radius:4px;border:1px solid transparent;line-height:1.6}
+.src-prod{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.src-sandbox{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.src-docs{background:var(--purple-soft);color:var(--purple);border-color:var(--purple)}
+.src-code{background:var(--teal-soft);color:var(--teal);border-color:var(--teal)}
+.src-unverified{background:transparent;color:var(--warn);border:1px dashed var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:10px 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:0 7px;border-radius:4px;background:var(--slate-soft);color:var(--slate);line-height:1.6}
+.tag-active{background:var(--accent);color:var(--on)}
+.tag-edited{background:var(--warn-soft);color:var(--warn)}
+.tag-info{background:var(--accent-soft);color:var(--accent)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--slate-soft);color:var(--slate)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.crumb{font-size:12px;color:var(--muted);margin-bottom:6px}
+.head-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.head-path{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.head-title{margin:8px 0 12px;font-size:19px}
+.now{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.now h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:4px}
+.now ul{margin:0;padding-left:18px}
+.now p{margin:6px 0 0}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 14px}
+dl.info{display:grid;grid-template-columns:210px minmax(0,1fr);gap:7px 14px;margin:10px 0 0}
+dl.info dt{color:var(--muted);font-weight:600;font-size:12.5px}
+dl.info dd{margin:0;overflow-wrap:anywhere}
+.reads{display:flex;flex-wrap:wrap;gap:4px}
+.reads code{background:var(--slate-soft);padding:1px 6px;border-radius:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar input{flex:1 1 220px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:transparent;color:var(--muted);border:0;border-radius:0;padding:6px 10px;font-size:12.5px}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+.presets{display:grid;gap:6px}
+.preset{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.preset input[type=radio]{margin:3px 0 0;width:16px;height:16px;flex:none;cursor:pointer}
+.preset.is-active{border-color:var(--accent);background:var(--accent-soft)}
+.preset.is-editing{box-shadow:inset 4px 0 0 var(--warn)}
+.p-main{flex:1 1 360px;min-width:0}
+.p-label{display:flex;gap:8px;align-items:baseline;font-weight:600}
+.p-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
+.pid{font-size:11px;color:var(--muted);margin-left:4px}
+.p-note{margin:5px 0 0;font-size:12.5px;color:var(--muted)}
+.p-actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.ed-of{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.ed-top{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;margin-bottom:10px}
+.ed-top input{width:100%}
+.body-h{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.valid{font-size:12.5px;margin:6px 0;padding:6px 10px;border-radius:6px}
+.valid.ok{background:var(--ok-soft);color:var(--ok)}.valid.bad{background:var(--bad-soft);color:var(--bad)}
+.placeholders{margin:8px 0;font-size:13px}
+.placeholders summary{cursor:pointer;color:var(--accent);font-weight:600}
+.placeholders ul{margin:6px 0;padding-left:18px}
+.placeholders li{margin:3px 0}
+.ed-actions{display:grid;gap:8px;margin:12px 0}
+.ed-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ed-gl{font-size:12px;color:var(--muted);font-weight:600;min-width:160px}
+#sec-editor{position:fixed;top:0;right:0;bottom:0;width:min(880px,72vw);z-index:30;margin:0;border-radius:0;overflow:auto;box-shadow:-10px 0 34px rgba(0,0,0,.22);padding:18px 20px 40px}
+#sec-editor .sec-h{position:sticky;top:-18px;background:var(--card);padding:6px 0;z-index:2}
+.preview{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.preview .row{align-items:flex-end}
+.pv-head{display:flex;gap:8px;align-items:center;margin:10px 0 6px;flex-wrap:wrap}
+.chips{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:8px;padding:4px 4px 4px 8px;background:var(--bg);max-width:100%}
+.chip-n{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.chip-l{font-size:12.5px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arrow{color:var(--muted)}
+.explain{font-size:12.5px;color:var(--muted);margin:4px 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.grid2>.card{margin-bottom:0}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:8px}
+.form-grid input,.form-grid select{width:100%}
+.q{margin:6px 0;padding-left:22px}.q li{margin:3px 0}
+.pins{list-style:none;margin:6px 0;padding:0}
+.pins li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--line)}
+.note-box{background:var(--warn-soft);border-radius:6px;padding:6px 10px;font-size:12.5px;margin:6px 0}
+.intro ol{margin:8px 0;padding-left:20px}
+.ov{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+
+/* tables */
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--bg);text-align:left;font-weight:600;color:var(--muted);padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr[data-act]{cursor:pointer}
+tr[data-act]:hover{background:var(--slate-soft)}
+tr.sel{background:var(--accent-soft)}
+tr.err td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+tr.unmatched{background:var(--bad-soft)}
+tr.unmatched td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+tr.log-detail>td{background:var(--bg);cursor:auto}
+td.path{overflow-wrap:anywhere;min-width:160px}
+td.note{color:var(--muted);overflow-wrap:anywhere}
+.nowrap{white-space:nowrap}.num{text-align:right;white-space:nowrap}
+pre.json{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:440px;overflow:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:8px}
+.res-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.res-type{margin:16px 0 6px}
+#res-detail{position:sticky;top:62px}
+#res-view pre.json{max-height:300px}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.pages .card{margin:0}
+.pages .card>div{margin-top:10px}
+.pages select,.pages input[type=number]{width:100%}
+.na{background:var(--warn-soft);border:1px dashed var(--warn);border-radius:8px;padding:12px}
+.logs-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.logs-tools input[type=search]{flex:1 1 260px}
+.logs-tools label.check{margin:0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);max-width:min(680px,92vw);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#toast.show{opacity:1}
+#toast.err{background:var(--bad);color:var(--on)}
+
+@media (max-width:1240px){
+  .apis{grid-template-columns:290px minmax(0,1fr)}
+  dl.info{grid-template-columns:170px minmax(0,1fr)}
+  .grid2,.res-layout{grid-template-columns:1fr}
+  #res-detail{position:static}
+}
+@media (max-width:860px){
+  .apis{grid-template-columns:1fr}
+  .sidebar{position:static;max-height:none}
+  .two,.ed-top{grid-template-columns:1fr}
+  #sec-editor{width:100vw}
+  main,header.top{padding-left:12px;padding-right:12px}
+}
 </style>
 </head>
 <body>
-<header>
-  <h1>BlinkMoney Mock QA</h1>
-  <span class="pill" id="running">Running</span>
-  <span class="muted" id="urls"></span>
-  <span id="app-seen" class="pill warn">App not seen yet</span>
+<header class="top">
+  <div class="top-row">
+    <div class="live" id="live" role="status"><span class="pulse" aria-hidden="true"></span><span id="live-text">PARTNER MOCK ACTIVE</span></div>
+    <div class="facts">
+      <div><span class="k">Partner base URL</span><code id="partner-url">…</code></div>
+      <div><span class="k">Mock URL (hosted pages)</span><code id="mock-url">…</code></div>
+      <div><span class="k">Webhooks go to</span><code id="core-url">…</code></div>
+      <div><span class="k">Last partner call</span><span id="last-call">never</span></div>
+      <div id="counts" class="muted"></div>
+    </div>
+    <button class="danger" data-act="reset-all">Reset everything</button>
+  </div>
+  <div id="conn"></div>
+  <div id="preflight"></div>
+  <div id="warnings"></div>
 </header>
+
+<nav class="tabs" role="tablist" aria-label="Dashboard sections">
+  <button class="tab" role="tab" id="tabbtn-apis" aria-controls="tab-apis" data-act="tab" data-id="apis">APIs <span class="count" id="tc-apis">0</span></button>
+  <button class="tab" role="tab" id="tabbtn-resources" aria-controls="tab-resources" data-act="tab" data-id="resources">Resources <span class="count" id="tc-resources">0</span></button>
+  <button class="tab" role="tab" id="tabbtn-webhooks" aria-controls="tab-webhooks" data-act="tab" data-id="webhooks">Webhooks</button>
+  <button class="tab" role="tab" id="tabbtn-pages" aria-controls="tab-pages" data-act="tab" data-id="pages">Hosted pages</button>
+  <button class="tab" role="tab" id="tabbtn-logs" aria-controls="tab-logs" data-act="tab" data-id="logs">Logs <span class="count" id="tc-logs">0</span></button>
+</nav>
+
 <main>
-  <section>
-    <h2>Scenario</h2>
-    <div class="row"><select id="scenario"></select><button id="load">Load</button><button class="ghost" id="reset">Reset</button></div>
-    <p class="muted" id="scenario-desc"></p>
-    <p class="muted">Loading or resetting a scenario restores its starting data and clears failure overrides.</p>
-  </section>
-
-  <section>
-    <h2>Connect the app</h2>
-    <label>Start the app (run in the v2-mobile-app folder)</label>
-    <div class="box mono" id="app-command"></div>
-    <div class="row"><button class="small" data-copy="app-command">Copy command</button></div>
-    <label>Or sign in with a magic link (works with APP_ENV=dev too)</label>
-    <div class="box mono" id="magic-link"></div>
-    <div class="row"><button class="small" data-copy="magic-link">Copy link</button><button class="small ghost" id="copy-ios">Copy iOS Simulator command</button><button class="small ghost" id="copy-android">Copy Android command</button></div>
-    <p class="muted">Login OTP, SIP consent OTP and withdrawal OTP: <b>123456</b> works, <b>000000</b> = expired, anything else = wrong code.</p>
-  </section>
-
-  <section>
-    <h2>Outcomes</h2>
-    <div class="grid" id="outcomes"></div>
-    <div class="row" style="margin-top:10px"><label style="margin:0">Background processing delay (seconds)</label><input id="delay" type="number" min="0" max="120" step="0.5" style="width:80px"><button class="small" id="save-delay">Save</button></div>
-  </section>
-
-  <section>
-    <h2>Trigger events</h2>
-    <div class="row" id="events"></div>
-    <p class="muted" id="event-result"></p>
-  </section>
-
-  <section>
-    <h2>Failure simulation</h2>
-    <div class="row">
-      <div><label>Authentication</label><select id="auth-failure"><option value="off">Normal</option><option value="unauthorized">401 Unauthorized</option><option value="session_expired">401 Session expired</option></select></div>
-      <div><label>Extra latency on every API call (ms)</label><input id="latency" type="number" min="0" step="250" style="width:110px"></div>
-      <button class="small" id="save-latency">Save</button>
+  <section class="panel" id="tab-apis" role="tabpanel" aria-labelledby="tabbtn-apis">
+    <div class="apis">
+      <aside class="card sidebar" aria-label="Partner APIs by flow">
+        <label for="search" class="sr">Search APIs</label>
+        <input type="search" id="search" data-bind="search" placeholder="Search path, title or response type…  ( / )" autocomplete="off">
+        <div class="side-tools">
+          <button class="ghost small" data-act="overview">Overview</button>
+          <button class="ghost small" data-act="expand-all">Expand all</button>
+          <button class="ghost small" data-act="collapse-all">Collapse all</button>
+        </div>
+        <div id="flow-list"><p class="muted">Loading…</p></div>
+      </aside>
+      <div id="detail" aria-live="off"></div>
     </div>
-    <h2 style="margin-top:12px">Override a route</h2>
-    <div class="row">
-      <div><label>Method</label><select id="f-method"><option>*</option><option>GET</option><option>POST</option></select></div>
-      <div style="flex:1;min-width:200px"><label>Path (use :id for ids, * for anything)</label><input id="f-path" list="routes" style="width:100%" placeholder="/api/v1/wealth/investment-order/:id"></div>
-    </div>
-    <datalist id="routes"></datalist>
-    <div class="row">
-      <div><label>Mode</label><select id="f-mode"><option value="status">HTTP error</option><option value="timeout">Timeout (no response)</option><option value="network">Network error (drop connection)</option><option value="delay">Slow response</option></select></div>
-      <div><label>Status</label><input id="f-status" type="number" value="500" style="width:80px"></div>
-      <div><label>Delay ms</label><input id="f-delay" type="number" value="5000" style="width:90px"></div>
-      <div><label><input type="checkbox" id="f-once" checked> Only next request</label></div>
-    </div>
-    <label>Custom JSON body (optional, for HTTP error)</label>
-    <textarea id="f-body" placeholder='{"statusCode":400,"message":"Something specific","error":"Bad Request"}'></textarea>
-    <div class="row"><button id="add-fault">Add override</button><button class="ghost" id="clear-faults">Clear all</button></div>
-    <div id="faults"></div>
   </section>
 
-  <section class="wide">
-    <h2>API scenarios</h2>
-    <p class="muted">Force any documented core-server response for a single API. It applies to the next matching request, or to every request until removed (see the active list under Failure simulation).</p>
-    <div class="row">
-      <div style="flex:1;min-width:260px"><label>API</label><select id="v-endpoint" style="width:100%"></select></div>
-      <div style="flex:1;min-width:260px"><label>Response</label><select id="v-variant" style="width:100%"></select></div>
-      <div><label><input type="checkbox" id="v-once" checked> Only next request</label></div>
-      <button id="v-apply">Apply</button>
+  <section class="panel" id="tab-resources" role="tabpanel" aria-labelledby="tabbtn-resources" hidden>
+    <div class="res-layout">
+      <div class="card">
+        <div class="sec-h"><h2>Stored partner objects</h2><button class="ghost small" data-act="res-refresh">Refresh</button></div>
+        <p class="help">Objects the fake partner remembers (pre-verifications, KYC requests, orders…). GET responses use them, so changing a field here changes what core-server reads next time.</p>
+        <div id="res-list"></div>
+      </div>
+      <div class="card" id="res-detail"></div>
     </div>
-    <p id="v-expect"></p>
-    <details><summary>Response that will be sent</summary><div class="box"><pre id="v-body"></pre></div></details>
   </section>
 
-  <section class="wide">
-    <h2>Current state</h2>
-    <div class="grid" id="state-summary"></div>
-    <details style="margin-top:10px"><summary>Full state (JSON)</summary><div class="box"><pre id="state-json"></pre></div></details>
+  <section class="panel" id="tab-webhooks" role="tabpanel" aria-labelledby="tabbtn-webhooks" hidden>
+    <div class="card">
+      <h2>Send a webhook to core-server</h2>
+      <p class="help">Partners tell core-server about changes by calling its webhook URL. Pick an event and the stored object it is about, preview the payload, change anything you like, then send it.</p>
+      <div id="wh-form"><p class="muted">Loading…</p></div>
+    </div>
+    <div class="card">
+      <div class="sec-h"><h2>Deliveries</h2><button class="ghost small" data-act="wh-refresh">Refresh</button></div>
+      <p class="help">Every webhook the mock sent, newest first. “Auto” ones were sent by the mock itself (for example after a hosted page finished).</p>
+      <div id="wh-deliveries"></div>
+    </div>
   </section>
 
-  <section class="wide">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Requests</h2>
-      <div class="row"><label style="margin:0"><input type="checkbox" id="errors-only"> Errors only</label><button class="small ghost" id="clear-logs">Clear</button><button class="small ghost" id="copy-report">Copy debug report</button><a href="/__mock/api/report"><button class="small">Download debug report</button></a></div>
+  <section class="panel" id="tab-pages" role="tabpanel" aria-labelledby="tabbtn-pages" hidden>
+    <div class="card">
+      <h2>Hosted pages</h2>
+      <p class="help">Some steps open a partner web page in the browser (DigiLocker, eSign, mandate, payment checkout). With the mock, the browser shows a mock page for the number of seconds below, then returns to core-server's callback with the outcome you choose. With auto webhooks on, the mock also sends the matching webhooks, like the real partner would.</p>
+      <div id="pages-body"><p class="muted">Loading…</p></div>
     </div>
-    <div class="box" style="max-height:520px"><table><thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>ms</th><th>Note</th></tr></thead><tbody id="logs"></tbody></table></div>
+  </section>
+
+  <section class="panel" id="tab-logs" role="tabpanel" aria-labelledby="tabbtn-logs" hidden>
+    <div class="card">
+      <div class="sec-h"><h2>All partner requests</h2><span class="muted small" id="logs-count"></span></div>
+      <p class="help">Every call core-server made to the fake partner. Red rows are calls to routes the mock does not have. Click a row to see the request and response. Sensitive values are masked.</p>
+      <div class="logs-tools">
+        <label for="logs-q" class="sr">Search logs</label>
+        <input type="search" id="logs-q" data-bind="logs-q" placeholder="Search path, API, status or response type…">
+        <label class="check"><input type="checkbox" id="logs-err" data-bind="logs-err"> Errors only</label>
+        <button class="ghost small" data-act="logs-download">Download JSON</button>
+        <button class="ghost danger small" data-act="logs-clear">Clear logs</button>
+      </div>
+      <div id="logs-list"></div>
+    </div>
   </section>
 </main>
-<div id="toast"></div>
+
+<datalist id="dl-res"></datalist>
+<datalist id="dl-wh-res"></datalist>
+<div id="toast" role="status" aria-live="polite"></div>
+
 <script>
-const LABELS={otpRequest:'Login OTP request',panLookup:'PAN lookup',panVerify:'PAN verification',preVerification:'Wealth pre-verification',kyc:'KYC (DigiLocker + e-sign)',bankVerification:'Bank account verification',bankFetch:'Bank fetch via ₹1 UPI',mandate:'AutoPay mandate',placement:'Order placement after consent',payment:'Lumpsum payment',googleEmail:'Google email verify'};
-const $=id=>document.getElementById(id);
-let status=null,logs=[],lastLogId=0;
-function toast(text){const t=$('toast');t.textContent=text;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)}
-async function api(path,body){const r=await fetch('/__mock/api/'+path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||r.statusText);return d}
-async function copy(text){try{await navigator.clipboard.writeText(text);toast('Copied')}catch{toast('Copy failed. Select the text and copy it manually.')}}
-function el(tag,attrs,text){const e=document.createElement(tag);Object.assign(e,attrs||{});if(text!==undefined)e.textContent=text;return e}
-function ago(iso){const s=Math.round((Date.now()-Date.parse(iso))/1000);return s<60?s+'s ago':Math.round(s/60)+'m ago'}
-function renderStatus(s){
-  status=s;
-  $('urls').textContent=`v${s.version} · ${s.localUrl} · LAN ${s.lanUrl}`;
-  const seen=$('app-seen');
-  if(!s.lastApp){seen.className='pill warn';seen.textContent='App not seen yet'}
-  else{seen.className='pill'+(s.lastApp.appEnv==='prod'?' bad':'');seen.textContent=`App seen ${ago(s.lastApp.at)} · ${s.lastApp.platform||'?'} · APP_ENV=${s.lastApp.appEnv||'?'}`}
-  const sel=$('scenario');
-  if(!sel.options.length){const groups={};s.scenarios.forEach(x=>{if(!groups[x.group]){groups[x.group]=el('optgroup',{label:x.group});sel.appendChild(groups[x.group])}groups[x.group].appendChild(el('option',{value:x.id},x.title))})}
-  if(document.activeElement!==sel)sel.value=s.scenario.id;
-  $('scenario-desc').textContent=s.scenario.description;
-  $('app-command').textContent=s.appCommand;
-  $('magic-link').textContent=s.magicLink;
-  const box=$('outcomes');
-  if(!box.children.length){Object.keys(s.outcomeChoices).forEach(key=>{const wrap=el('div');wrap.appendChild(el('label',{},LABELS[key]||key));const select=el('select',{id:'o-'+key});s.outcomeChoices[key].forEach(v=>select.appendChild(el('option',{value:v},v.replace(/_/g,' '))));select.onchange=()=>api('outcomes',{key,value:select.value}).then(()=>toast(`${LABELS[key]}: ${select.value}`)).catch(e=>toast(e.message));wrap.appendChild(select);box.appendChild(wrap)})}
-  Object.entries(s.outcomes).forEach(([k,v])=>{const x=$('o-'+k);if(x&&document.activeElement!==x)x.value=v});
-  if(document.activeElement!==$('delay'))$('delay').value=s.delaySeconds;
-  const ev=$('events');
-  if(!ev.children.length)s.events.forEach(e=>{const b=el('button',{className:'small ghost'},e.label);b.onclick=()=>api('events',{id:e.id}).then(d=>{$('event-result').textContent=d.message;refresh()}).catch(x=>toast(x.message));ev.appendChild(b)});
-  if(document.activeElement!==$('auth-failure'))$('auth-failure').value=s.faults.authFailure;
-  if(document.activeElement!==$('latency'))$('latency').value=s.faults.latencyMs;
-  const dl=$('routes');if(!dl.children.length)s.routes.forEach(r=>dl.appendChild(el('option',{value:r.split(' ')[1]},r)));
-  const f=$('faults');f.replaceChildren();
-  s.faults.faults.forEach(x=>{const row=el('div',{className:'row'});row.appendChild(el('span',{className:'mono'},`#${x.id} ${x.label?x.label+' · ':''}${x.method} ${x.path} → ${x.mode}${x.mode==='status'?' '+(x.status||500):''}${x.once?' (once)':' (always)'} · hits ${x.hits}`));const rm=el('button',{className:'small ghost'},'Remove');rm.onclick=()=>api('faults/remove',{id:x.id}).then(refresh);row.appendChild(rm);f.appendChild(row)});
+(() => {
+'use strict';
+
+/* ---------- constants & state ---------- */
+
+const API = '/__mock/api';
+const SOURCES = {
+  prod: 'seen in production data',
+  sandbox: 'seen on the FP sandbox',
+  docs: 'documented by FP / Cybrilla',
+  code: 'implied by core-server code',
+  unverified: 'plausible, no evidence yet',
+};
+const NETWORK_LABELS = {
+  none: 'Normal (answer straight away)',
+  timeout: 'Timeout: never answer (~35 s, then the connection closes)',
+  drop: 'Drop the connection immediately',
+  rate_limit: 'Rate limit: answer 429 every N calls',
+};
+const OPS = { create: 'creates a new', get: 'reads a stored', update: 'updates a stored', list: 'lists stored', action: 'acts on a stored' };
+
+const S = {
+  tab: 'apis', connected: true, status: null,
+  catalogue: [], byId: {}, index: {}, indexing: false, collapsed: new Set(), search: '', catPolls: 0,
+  selectedId: null, detail: null, presetFilter: { text: '', cls: 'all' },
+  editor: null, seq: null,
+  logs: [], lastLogId: 0, logPolls: 0, expanded: new Set(), logView: { errorsOnly: false, q: '' },
+  resources: [], resSel: null, resDraft: '',
+  wh: { available: null, error: '', catalogue: [], type: '', resourceId: '', payloadText: '', target: '', result: null, deliveries: [], expanded: new Set() },
+  pages: { available: null, error: '', kinds: [] },
+};
+
+/* ---------- small helpers ---------- */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const enc = encodeURIComponent;
+const pretty = (value) => JSON.stringify(value, null, 2);
+const short = (text, n = 70) => (String(text).length > n ? String(text).slice(0, n - 1) + '…' : String(text));
+const cssId = (text) => String(text).replace(/[^\w-]/g, '_');
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
-function card(title,rows){const c=el('div',{className:'box'});c.appendChild(el('b',{},title));if(!rows.length)c.appendChild(el('div',{className:'muted'},'None'));rows.forEach(r=>c.appendChild(el('div',{className:'mono'},r)));return c}
-function renderState(st){
-  const g=$('state-summary');g.replaceChildren(
-    card('User',[`${st.user.id} · ${st.user.name||'no name'}`,`mobile ${st.user.mobile} · PAN ${st.user.pan||'none'}`,`PAN verified ${st.user.isPanVerified} · email verified ${st.user.isEmailVerified}`,`investment account ${st.user.hasInvestmentAccount}`]),
-    card('KYC',[`stage: ${st.kyc.stage}`,`signature: ${st.kyc.hasSignature}`]),
-    card('Bank accounts',st.banks.map(b=>`${b.id} ${b.bank} ••${b.last4}: ${b.status}`).concat(st.bankFetches.map(t=>`UPI fetch ${t.id}: ${t.status}`))),
-    card('Orders',st.orders.map(o=>`${o.id} ${o.kind} ₹${o.amount}: ${o.status}`)),
-    card('Mandates & payments',st.mandates.map(m=>`${m.id} (${m.orderId}): ${m.status}`).concat(st.payments.map(p=>`${p.id} (${p.orderId}): ${p.status}`))),
-    card('Portfolio',[`invested ₹${st.portfolio.totalInvestedAmount}`,`current ₹${st.portfolio.currentMarketValue}`,`returns ₹${st.portfolio.returnsAndLoss}`,`getting invested ₹${st.portfolio.pendingInvestmentAmount}`]),
-    card('Withdrawals',st.withdrawals.map(w=>`${w.id} ₹${w.amount}: ${w.status}/${w.phase}`)),
-    card('External flows',st.flows.slice(-6).map(f=>`${f.id} ${f.kind}: ${f.status}${f.outcome?' → '+f.outcome:''}`)));
-  $('state-json').textContent=JSON.stringify(st,null,2);
+function groupBy(list, keyFn) {
+  const out = {};
+  for (const item of list) (out[keyFn(item)] ||= []).push(item);
+  return out;
 }
-function renderLogs(){
-  const body=$('logs');body.replaceChildren();
-  const only=$('errors-only').checked;
-  logs.slice().reverse().filter(l=>!only||l.status>=400||l.status===0||l.note).slice(0,200).forEach(l=>{
-    const tr=el('tr',{className:'log'});
-    [new Date(l.at).toLocaleTimeString(),l.method,l.path,String(l.status),String(l.durationMs),l.note||''].forEach((v,i)=>tr.appendChild(el('td',{className:i===3?'s'+String(l.status)[0]:(i===2?'mono':'')},v)));
-    const detail=el('tr');const td=el('td',{colSpan:6});td.style.display='none';
-    td.appendChild(el('pre',{},'Request: '+JSON.stringify(l.request,null,2)+'\n\nResponse: '+JSON.stringify(l.response,null,2)));
-    detail.appendChild(td);tr.onclick=()=>{td.style.display=td.style.display==='none'?'':'none'};
-    body.appendChild(tr);body.appendChild(detail);
+function countBy(list) {
+  const out = {};
+  for (const key of list) if (key !== undefined) out[key] = (out[key] || 0) + 1;
+  return out;
+}
+function fmtTime(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? String(iso) : date.toLocaleTimeString([], { hour12: false });
+}
+function ago(iso) {
+  if (!iso) return 'never';
+  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  if (s < 5) return 'just now';
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  return `at ${fmtTime(iso)}`;
+}
+
+/** Writes HTML only when it changed, never while the user is typing inside, and keeps focus on the same control. */
+function isTyping(el) {
+  if (!el) return false;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  return el.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit'].includes(el.type);
+}
+function focusKey(el) {
+  if (!el || !el.dataset || !el.dataset.act) return null;
+  return [el.dataset.act, el.dataset.id || '', el.dataset.preset || '', el.dataset.idx || ''].join('|');
+}
+function setHTML(el, html) {
+  if (!el || el._html === html) return;
+  const active = document.activeElement;
+  const inside = active && el.contains(active);
+  if (inside && isTyping(active)) return;
+  const key = inside ? focusKey(active) : null;
+  el._html = html;
+  el.innerHTML = html;
+  if (key) {
+    const again = $$('[data-act]', el).find((node) => focusKey(node) === key);
+    if (again) again.focus();
+  }
+}
+
+/* ---------- API ---------- */
+
+class ApiError extends Error {
+  constructor(message, status) { super(message); this.status = status; }
+}
+async function api(path, body) {
+  const init = body === undefined
+    ? { headers: { accept: 'application/json' } }
+    : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+  let res;
+  try {
+    res = await fetch(API + path, init);
+  } catch {
+    throw new ApiError('Cannot reach the mock server. Is it still running?', 0);
+  }
+  const text = await res.text();
+  let data = null;
+  if (text) { try { data = JSON.parse(text); } catch { data = text; } }
+  if (!res.ok) {
+    const err = data && data.error;
+    const message = typeof err === 'string' ? err : (err && err.message) || `Request failed (HTTP ${res.status})`;
+    throw new ApiError(message, res.status);
+  }
+  return data;
+}
+/** The webhook / hosted-page control APIs may not exist yet in this build. */
+const notBuilt = (error) => error instanceof ApiError && [404, 405, 501].includes(error.status);
+
+function toast(message, kind = 'ok') {
+  const el = $('#toast');
+  el.textContent = message;
+  el.className = `show ${kind}`;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.className = ''; }, kind === 'err' ? 7000 : 3000);
+}
+/** Runs an action with its button disabled; shows errors as a toast. */
+async function act(button, fn, okMessage) {
+  if (button) button.disabled = true;
+  try {
+    const result = await fn();
+    if (okMessage) toast(typeof okMessage === 'function' ? okMessage(result) : okMessage);
+    return result;
+  } catch (error) {
+    toast(error.message, 'err');
+    return undefined;
+  } finally {
+    if (button && button.isConnected) button.disabled = false;
+  }
+}
+
+/* ---------- badges ---------- */
+
+const methodBadge = (method) => `<span class="m m-${esc(method)}">${esc(method)}</span>`;
+function statusClass(status) {
+  const s = Number(status);
+  if (!s) return 'bad';
+  if (s === 429 || s >= 500) return 'bad';
+  if (s >= 400) return 'warn';
+  if (s >= 200 && s < 300) return 'ok';
+  return 'neutral';
+}
+function statusPill(status) {
+  if (status === '' || status === undefined || status === null) return '';
+  return `<span class="st st-${statusClass(status)}">${Number(status) ? esc(status) : 'no reply'}</span>`;
+}
+const sourceBadges = (list = []) =>
+  list.map((s) => `<span class="src src-${esc(s)}" title="${esc(SOURCES[s] || s)}">${esc(s)}</span>`).join('');
+const sourceLegend = () =>
+  `<div class="legend" aria-label="What the evidence badges mean">${Object.entries(SOURCES)
+    .map(([k, v]) => `<span><span class="src src-${k}">${k}</span> ${esc(v)}</span>`).join('')}</div>`;
+
+/* ---------- endpoint helpers ---------- */
+
+const presetById = (d, id) => (d ? d.presets.find((p) => p.id === id) : undefined);
+const presetLabel = (id) => (presetById(S.detail, id) || {}).label || id;
+function choiceLabel(choice, d = S.detail) {
+  if (!choice) return '-';
+  if (choice.custom) return `Custom response written by QA (${choice.custom.status})`;
+  const preset = presetById(d, choice.presetId);
+  return preset ? preset.label : choice.presetId;
+}
+function choiceStatus(choice, d = S.detail) {
+  if (!choice) return '';
+  if (choice.custom) return choice.custom.status;
+  const preset = presetById(d, choice.presetId);
+  return preset ? preset.effective.status : '';
+}
+function isChanged(d) {
+  const r = d.rules;
+  return Boolean(r.active.custom) || r.active.presetId !== d.defaultPreset || Object.keys(r.presetEdits).length > 0 ||
+    r.delayMs > 0 || r.network !== 'none' || r.once.length > 0 || r.sequence !== null || Object.keys(r.pins).length > 0;
+}
+function netText(r) {
+  if (r.network === 'rate_limit') {
+    const n = Math.max(1, Number(r.rateLimitEvery) || 1);
+    return n === 1 ? 'rate limit: 429 on every call' : `rate limit: 429 on every ${ordinal(n)} call`;
+  }
+  return r.network === 'none' ? 'network normal' : NETWORK_LABELS[r.network] || r.network;
+}
+function ordinal(n) {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th';
+  return `${n}${suffix}`;
+}
+function activeText(summary) {
+  if (summary.active && summary.active.custom) return 'Every call: custom response';
+  const labels = (S.index[summary.id] || {}).labels || {};
+  if (summary.active && summary.active.presetId !== summary.defaultPreset) {
+    return 'Every call: ' + short(labels[summary.active.presetId] || summary.active.presetId, 60);
+  }
+  return 'Extra rules set (edits, queue, sequence, pins or network)';
+}
+const keyStatus = (value) => {
+  for (const key of ['status', 'state']) if (value && typeof value[key] === 'string') return value[key];
+  return '';
+};
+
+/* ---------- header ---------- */
+
+async function pollStatus() {
+  try {
+    S.status = await api('/status');
+    S.connected = true;
+  } catch {
+    S.connected = false;
+  }
+  renderHeader();
+}
+
+function renderHeader() {
+  $('#live').classList.toggle('down', !S.connected);
+  $('#live-text').textContent = S.connected ? 'PARTNER MOCK ACTIVE' : 'MOCK SERVER NOT REACHABLE';
+  setHTML($('#conn'), S.connected ? '' :
+    '<div class="banner bad" role="alert"><strong>Lost connection to the mock server.</strong> Start it again; this page reconnects by itself every few seconds.</div>');
+  const st = S.status;
+  if (!st) return;
+  $('#partner-url').textContent = `http://localhost:${st.port}`;
+  $('#mock-url').textContent = st.publicUrl;
+  $('#core-url').textContent = st.coreServerUrl;
+  $('#tc-apis').textContent = st.endpointCount;
+  setHTML($('#counts'), `<b>${esc(st.endpointCount)}</b> APIs · <b>${esc(st.presetCount)}</b> response types · <b>${S.catalogue.length}</b> flows`);
+  renderLastCall();
+  setHTML($('#preflight'), st.preflight ? preflightHTML(st.preflight) : '');
+  setHTML($('#warnings'), warningsHTML(st));
+}
+function renderLastCall() {
+  if (S.status) $('#last-call').textContent = ago(S.status.lastCallAt);
+}
+function preflightHTML(pf) {
+  const tags = { ok: 'OK', warn: 'WARN', error: 'FAIL' };
+  const items = (pf.checks || []).map((c) =>
+    `<li class="chk chk-${esc(c.level)}"><span class="chk-l">${tags[c.level] || esc(c.level)}</span><span>${esc(c.message)}</span></li>`).join('');
+  if (pf.safe) {
+    return `<details class="pf pf-safe"><summary><span class="pf-badge">SAFE</span>core-server is pointed at this mock. <span class="muted small">Checked ${esc(pf.envPath)} (click for details)</span></summary><ul class="chks">${items}</ul></details>`;
+  }
+  return `<div class="pf pf-unsafe" role="alert"><div><span class="pf-badge">UNSAFE</span><strong>core-server could still call the REAL partners.</strong> Fix the FAIL lines in <code>${esc(pf.envPath)}</code>, then restart core-server.</div><ul class="chks">${items}</ul></div>`;
+}
+function warningsHTML(st) {
+  let html = '';
+  if (st.foreignTokenSeenAt) {
+    html += `<div class="banner warn" role="alert"><strong>Unknown token seen ${esc(ago(st.foreignTokenSeenAt))}.</strong> core-server sent a token this mock did not issue — likely a cached real token in fp_tokens. Clear it so core-server asks the mock for a new one.</div>`;
+  }
+  // Calls from this dashboard to control APIs that are not built yet also land here; they are not core-server's fault.
+  const unmatched = (st.unmatched || []).filter((u) => !/^\/__mock|^\/favicon\.ico$/.test(String(u.path)));
+  if (unmatched.length) {
+    html += `<div class="banner bad" role="alert"><strong>core-server called ${unmatched.length} route(s) this mock does not have.</strong> They got a 501 error and nothing was sent to a real partner, but that step of the flow is not being tested. Tell the mock developer. (Cleared by “Reset everything”.)<ul>${unmatched
+      .map((u) => `<li>${esc(fmtTime(u.at))}  ${esc(u.method)} ${esc(u.path)}</li>`).join('')}</ul></div>`;
+  }
+  return html;
+}
+
+/* ---------- catalogue & sidebar ---------- */
+
+async function pollCatalogue() {
+  try {
+    const flows = await api('/catalogue');
+    S.catalogue = flows;
+    S.byId = {};
+    flows.forEach((flow) => flow.endpoints.forEach((ep) => { S.byId[ep.id] = ep; }));
+  } catch {
+    return;
+  }
+  renderSidebar();
+  renderHeader();
+  if (!S.selectedId) renderOverview();
+  else maybeRefreshDetail();
+  if (!S.indexing && Object.keys(S.byId).some((id) => !S.index[id])) buildIndex();
+}
+
+/** Preset labels of every endpoint, so the sidebar search also finds response types. */
+async function buildIndex() {
+  S.indexing = true;
+  const missing = Object.keys(S.byId).filter((id) => !S.index[id]);
+  for (let i = 0; i < missing.length; i += 8) {
+    await Promise.all(missing.slice(i, i + 8).map(async (id) => {
+      try { indexDetail(await api('/endpoints/' + enc(id))); } catch { /* retried on next poll */ }
+    }));
+  }
+  S.indexing = false;
+  renderSidebar();
+}
+function indexDetail(d) {
+  const labels = {};
+  d.presets.forEach((p) => { labels[p.id] = p.label; });
+  S.index[d.id] = { labels };
+}
+
+function searchHit(ep, q) {
+  if (!q) return {};
+  if (`${ep.path} ${ep.title} ${ep.id} ${ep.method}`.toLowerCase().includes(q)) return {};
+  const idx = S.index[ep.id];
+  if (!idx) return null;
+  const found = Object.entries(idx.labels).find(([id, label]) => `${label} ${id}`.toLowerCase().includes(q));
+  return found ? { hint: found[1] } : null;
+}
+
+function renderSidebar() {
+  const q = S.search.trim().toLowerCase();
+  const html = S.catalogue.map((flow) => {
+    const rows = flow.endpoints.map((ep) => [ep, searchHit(ep, q)]).filter(([, hit]) => hit);
+    if (q && !rows.length) return '';
+    const open = Boolean(q) || !S.collapsed.has(flow.name);
+    const changed = flow.endpoints.filter((ep) => ep.changed).length;
+    return `<div class="flow">
+      <button class="flow-h" data-act="toggle-flow" data-id="${esc(flow.name)}" aria-expanded="${open}">
+        <span class="caret" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="flow-name">${esc(flow.name)}</span>
+        ${changed ? `<span class="dot" title="${changed} changed from default"></span><span class="sr">${changed} changed</span>` : ''}
+        <span class="count" title="APIs in this flow">${flow.endpoints.length}</span>
+      </button>
+      ${open ? `<p class="flow-d">${esc(flow.description)}</p><ul class="eps">${rows.map(([ep, hit]) => endpointRow(ep, hit)).join('')}</ul>` : ''}
+    </div>`;
+  }).join('');
+  setHTML($('#flow-list'), html || (S.catalogue.length ? `<p class="empty">No API matches “${esc(S.search)}”.</p>` : '<p class="muted">Loading…</p>'));
+}
+function endpointRow(ep, hit) {
+  const sel = ep.id === S.selectedId;
+  return `<li><button class="ep${sel ? ' sel' : ''}" data-act="select" data-id="${esc(ep.id)}"${sel ? ' aria-current="true"' : ''}>
+    <span class="ep-top">${methodBadge(ep.method)}<span class="ep-path">${esc(ep.path)}</span>
+      ${ep.changed ? '<span class="dot" title="Changed from default"></span><span class="sr">changed from default</span>' : ''}
+      <span class="ep-calls" title="Calls since last reset">${esc(ep.calls)}<span class="sr"> calls</span></span></span>
+    <span class="ep-title">${esc(ep.title)}</span>
+    ${ep.changed ? `<span class="ep-using">${esc(activeText(ep))}</span>` : ''}
+    ${hit.hint ? `<span class="ep-hint">matches: ${esc(short(hit.hint, 80))}</span>` : ''}
+  </button></li>`;
+}
+
+function renderOverview() {
+  if (S.selectedId) return;
+  const intro = `<div class="card intro"><h2>How to use this dashboard</h2><ol>
+    <li>Pick an API on the left. They are grouped flow by flow, the way the app uses them.</li>
+    <li>Choose which <b>response type</b> the fake partner sends: for every call, once, or as a sequence of different answers.</li>
+    <li>Need something that is not in the list? Press <b>Edit</b> on any response type and change its status, headers or body.</li>
+    <li>Use the app, then check <b>Logs</b> to see exactly what core-server sent and what the mock answered.</li></ol>
+    <p class="muted">Nothing is forwarded to the real partners. Every API starts with its most common success response. “Reset everything” puts it all back.</p></div>`;
+  const flows = S.catalogue.map((flow) => `<div class="card"><h3>${esc(flow.name)}</h3><p class="muted small">${esc(flow.description)}</p>
+    <ul class="ov">${flow.endpoints.map((ep) => `<li><button class="linkish" data-act="select" data-id="${esc(ep.id)}">${methodBadge(ep.method)}<code>${esc(ep.path)}</code><span>${esc(ep.title)}</span></button>
+      <span class="muted small"> · ${esc(ep.presetCount)} response types${ep.calls ? ` · ${esc(ep.calls)} calls` : ''}</span>${ep.changed ? ' <span class="tag tag-edited">changed</span>' : ''}</li>`).join('')}</ul></div>`).join('');
+  setHTML($('#detail'), intro + flows);
+}
+
+/* ---------- endpoint detail ---------- */
+
+function selectEndpoint(id) {
+  if (id === S.selectedId && S.detail) {
+    showTab('apis');
+    $('#detail').scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (!confirmDiscard()) return;
+  S.selectedId = id;
+  S.detail = null;
+  S.editor = null;
+  S.seq = null;
+  S.presetFilter = { text: '', cls: 'all' };
+  const flow = S.byId[id] && S.byId[id].flow;
+  if (flow) S.collapsed.delete(flow);
+  const detail = $('#detail');
+  detail._html = null;
+  detail.innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
+  renderSidebar();
+  showTab('apis');
+  loadDetail(true);
+}
+function showOverview() {
+  if (!confirmDiscard()) return;
+  S.selectedId = null;
+  S.detail = null;
+  S.editor = null;
+  S.seq = null;
+  $('#detail')._html = null;
+  renderSidebar();
+  renderOverview();
+  writeHash();
+}
+
+async function loadDetail(full) {
+  const id = S.selectedId;
+  if (!id) return;
+  try {
+    const d = await api('/endpoints/' + enc(id));
+    applyDetail(d, full || !S.detail);
+  } catch (error) {
+    toast(error.message, 'err');
+  }
+}
+function applyDetail(d, full) {
+  if (!d || d.id !== S.selectedId) return;
+  S.detail = d;
+  indexDetail(d);
+  if (!S.seq || !S.seq.dirty) S.seq = seqFromRules(d);
+  renderResDatalist();
+  if (full) renderDetailSkeleton();
+  else renderDetailDynamic();
+  writeHash();
+}
+const summarySig = (ep) => `${ep.calls}|${ep.changed}|${JSON.stringify(ep.active)}`;
+const detailSig = (d) => `${d.rules.calls}|${isChanged(d)}|${JSON.stringify(d.rules.active)}`;
+function maybeRefreshDetail() {
+  const ep = S.byId[S.selectedId];
+  if (!ep || !S.detail) return;
+  S.catPolls += 1;
+  if (summarySig(ep) !== detailSig(S.detail) || S.catPolls % 4 === 0) loadDetail(false);
+}
+/** POST to the selected endpoint's control API and show the returned state. */
+async function epPost(path, body) {
+  const id = S.selectedId;
+  const d = await api(`/endpoints/${enc(id)}${path}`, body);
+  applyDetail(d, false);
+  pollCatalogue();
+  return d;
+}
+
+function presetOptions(d) {
+  return d.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.effective.status)} · ${esc(short(p.label, 90))}</option>`).join('');
+}
+
+function renderDetailSkeleton() {
+  const d = S.detail;
+  const r = d.rules;
+  const el = $('#detail');
+  const linked = Boolean(d.resource);
+  const type = linked ? d.resource.type : '';
+  const pinNote = !linked
+    ? '<p class="note-box">This API is not about a stored object, so pins never match. Use the queue or a sequence instead.</p>'
+    : ['create', 'list'].includes(d.resource.op)
+      ? `<p class="note-box">This API ${d.resource.op === 'create' ? 'creates a new object with a new id each time' : 'lists objects'}, so a pin only matches if you know the id in advance. Pins work best on the GET / update APIs.</p>`
+      : '';
+  el._html = null;
+  el.innerHTML = `
+  <div class="card" id="d-head"></div>
+  <nav class="jump" aria-label="Jump to a section">
+    ${[['sec-presets', 'Response types'], ['sec-seq', 'Sequence'], ['sec-once', 'One-off queue'], ['sec-pins', 'Pins'], ['sec-net', 'Network & timing'], ['sec-recent', 'Recent requests'], ['sec-info', 'About this API']]
+      .map(([id, label]) => `<button class="ghost small" data-act="jump" data-id="${id}">${label}</button>`).join('')}
+  </nav>
+
+  <section class="card" id="sec-presets" aria-labelledby="h-presets">
+    <div class="sec-h"><h2 id="h-presets">Response types <span class="count">${d.presets.length}</span></h2></div>
+    <p class="help">Every answer the real partner is known to give for this API. The selected radio button is what <b>every call</b> gets. <b>Use once</b> answers only the next call. <b>Add to sequence</b> builds a series of answers. <b>Edit</b> lets you change any response.</p>
+    <div class="toolbar">
+      <label for="pf-text" class="sr">Filter response types</label>
+      <input id="pf-text" type="search" placeholder="Filter response types…" data-bind="presetFilter" value="${esc(S.presetFilter.text)}" autocomplete="off">
+      <div class="seg" role="group" aria-label="Filter by status">
+        ${[['all', 'All'], ['2xx', '2xx success'], ['4xx', '4xx client errors'], ['5xx', '5xx / 429 / no reply']]
+          .map(([k, l]) => `<button type="button" data-act="pf-cls" data-id="${k}" aria-pressed="${S.presetFilter.cls === k}">${l}</button>`).join('')}
+      </div>
+    </div>
+    ${sourceLegend()}
+    <div id="d-presets"></div>
+  </section>
+
+  <section class="card" id="sec-editor" role="dialog" aria-modal="false" aria-labelledby="h-editor" hidden></section>
+
+  <section class="card" id="sec-seq" aria-labelledby="h-seq">
+    <h2 id="h-seq">Sequence</h2>
+    <p class="help">Answer differently on each call, for example “in progress” twice and then “completed”. Call 1 gets step 1, call 2 gets step 2, and the last step repeats for every later call. A saved sequence replaces the every-call response.</p>
+    <div id="d-seq"></div>
+    <div class="row">
+      <label for="seq-pick" class="sr">Response type to add as a step</label>
+      <select id="seq-pick">${presetOptions(d)}</select>
+      <button class="ghost" data-act="seq-add-pick">Add step</button>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="sec-once" aria-labelledby="h-once">
+      <h2 id="h-once">One-off queue</h2>
+      <p class="help">Queued answers are used by the next calls, one each, and then removed. They win over a sequence and the every-call response.</p>
+      <div id="d-once"></div>
+      <div class="form-grid">
+        <div><label for="once-preset">Response type</label><select id="once-preset">${presetOptions(d)}</select></div>
+        <div><label for="once-res">Only for object id (optional)</label><input id="once-res" list="dl-res" placeholder="${linked ? 'any call' : 'not available'}" ${linked ? '' : 'disabled'} autocomplete="off"></div>
+      </div>
+      <div class="row"><button data-act="once-add">Add to queue</button></div>
+    </section>
+
+    <section class="card" id="sec-pins" aria-labelledby="h-pins">
+      <h2 id="h-pins">Pins</h2>
+      <p class="help">Pin a response to one stored object${linked ? ` (one <code>${esc(type)}</code> id)` : ''}: every call about that object gets it, whatever else is set. Other objects behave normally.</p>
+      ${pinNote}
+      <div id="d-pins"></div>
+      <div class="form-grid">
+        <div><label for="pin-res">Object id</label><input id="pin-res" list="dl-res" placeholder="pick or type an id" ${linked ? '' : 'disabled'} autocomplete="off"></div>
+        <div><label for="pin-preset">Response type</label><select id="pin-preset" ${linked ? '' : 'disabled'}>${presetOptions(d)}</select></div>
+      </div>
+      <div class="row"><button data-act="pin-add" ${linked ? '' : 'disabled'}>Pin</button></div>
+    </section>
+  </div>
+
+  <section class="card" id="sec-net" aria-labelledby="h-net">
+    <h2 id="h-net">Network &amp; timing</h2>
+    <p class="help">Simulate a slow or broken partner. Applies to every call to this API until you change it or reset.</p>
+    <div class="form-grid">
+      <div><label for="net-delay">Delay before answering (ms)</label><input id="net-delay" type="number" min="0" max="120000" step="100" value="${esc(r.delayMs)}"></div>
+      <div><label for="net-mode">Network behaviour</label><select id="net-mode" data-bind="net-mode">${Object.entries(NETWORK_LABELS)
+        .map(([k, l]) => `<option value="${k}" ${r.network === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+      <div id="net-n-wrap" ${r.network === 'rate_limit' ? '' : 'hidden'}><label for="net-n">N: every Nth call gets 429 (1 = every call)</label><input id="net-n" type="number" min="1" step="1" value="${esc(r.rateLimitEvery)}"></div>
+    </div>
+    <div class="row"><button data-act="net-save">Save network &amp; timing</button><span class="muted small" id="d-net-now"></span></div>
+    <p class="muted small">Rate limit uses this API's own 429 response type when it has one, otherwise a standard “API rate limit exceeded” answer.</p>
+  </section>
+
+  <section class="card" id="sec-recent" aria-labelledby="h-recent">
+    <div class="sec-h"><h2 id="h-recent">Recent requests to this API</h2><button class="ghost small" data-act="tab" data-id="logs">All logs</button></div>
+    <div id="d-recent"></div>
+  </section>
+
+  <section class="card" id="sec-info" aria-labelledby="h-info">
+    <h2 id="h-info">About this API</h2>
+    ${infoHTML(d)}
+  </section>`;
+  renderDetailDynamic();
+  renderEditor(false);
+}
+
+function infoHTML(d) {
+  const docs = d.docs && /^https?:\/\//i.test(d.docs)
+    ? `<a href="${esc(d.docs)}" target="_blank" rel="noopener noreferrer">${esc(d.docs)}</a>` : '<span class="muted">none</span>';
+  const resource = d.resource
+    ? `${esc(OPS[d.resource.op] || d.resource.op)} <code>${esc(d.resource.type)}</code>${d.resource.idFrom ? ` (id from the ${d.resource.idFrom === 'param' ? 'URL' : 'request body'})` : ''}`
+    : '<span class="muted">not linked to a stored object</span>';
+  return `<dl class="info">
+    <dt>Partner</dt><dd>${esc(d.partner)}</dd>
+    <dt>Request</dt><dd>${methodBadge(d.method)} <code>${esc(d.path)}</code></dd>
+    <dt>Title</dt><dd>${esc(d.title)}</dd>
+    <dt>Called by (core-server)</dt><dd><code>${esc(d.caller)}</code></dd>
+    <dt>When it is called</dt><dd>${esc(d.trigger)}</dd>
+    <dt>Fields core-server reads</dt><dd><div class="reads">${(d.reads || []).map((f) => `<code>${esc(f)}</code>`).join('') || '<span class="muted">not listed</span>'}</div></dd>
+    <dt>Stored object</dt><dd>${resource}</dd>
+    <dt>Partner docs</dt><dd>${docs}</dd>
+    <dt>Internal id</dt><dd><code>${esc(d.id)}</code></dd>
+  </dl>`;
+}
+
+function renderDetailDynamic() {
+  if (!S.detail || !$('#d-head')) return;
+  renderHead();
+  renderPresets();
+  renderSeq();
+  renderOnce();
+  renderPins();
+  renderNetNow();
+  renderRecent();
+}
+
+function renderHead() {
+  const d = S.detail;
+  const r = d.rules;
+  const changed = isChanged(d);
+  const lines = [`<li><b>Every call:</b> ${statusPill(choiceStatus(r.active))} ${esc(choiceLabel(r.active))}${r.active.custom ? ' <button class="ghost small" data-act="edit-custom">Edit</button>' : ''}</li>`];
+  if (r.network !== 'none') lines.push(`<li class="bad-t"><b>Network:</b> ${esc(netText(r))}</li>`);
+  if (r.delayMs) lines.push(`<li><b>Delay:</b> ${esc(r.delayMs)} ms before each answer</li>`);
+  if (r.once.length) lines.push(`<li><b>One-off queue:</b> ${r.once.length} answer(s) waiting, used before anything else</li>`);
+  if (r.sequence) lines.push(`<li><b>Sequence:</b> ${r.sequence.steps.length} step(s), ${r.sequence.perResource ? 'counted per object' : 'counted across all calls'}; replaces the every-call response</li>`);
+  const pins = Object.keys(r.pins).length;
+  if (pins) lines.push(`<li><b>Pins:</b> ${pins} object(s) pinned</li>`);
+  const edits = Object.keys(r.presetEdits).length;
+  if (edits) lines.push(`<li><b>Edited response types:</b> ${edits}</li>`);
+  setHTML($('#d-head'), `
+    <div class="crumb">Flow: ${esc(d.flow)} · ${esc(d.partner)}</div>
+    <div class="head-row">${methodBadge(d.method)}<code class="head-path">${esc(d.path)}</code>
+      ${changed ? '<span class="pill warn">Changed from default</span>' : '<span class="pill ok">Default behaviour</span>'}
+      <span class="spacer"></span><span class="muted">${esc(r.calls)} call${r.calls === 1 ? '' : 's'} since reset</span>
+      <button class="ghost danger" data-act="reset-endpoint">Reset this API</button></div>
+    <h2 class="head-title">${esc(d.title)}</h2>
+    <div class="now"><h3>What the mock answers right now</h3><ul>${lines.join('')}</ul>
+      <p class="muted small">For each call the mock checks, in order: rate limit → pin for that object → one-off queue → sequence → every-call response.</p></div>`);
+}
+
+function presetMatches(p) {
+  const f = S.presetFilter;
+  const cls = statusClass(p.effective.status);
+  if (f.cls === '2xx' && cls !== 'ok') return false;
+  if (f.cls === '4xx' && cls !== 'warn') return false;
+  if (f.cls === '5xx' && cls !== 'bad') return false;
+  const q = f.text.trim().toLowerCase();
+  return !q || `${p.label} ${p.id} ${p.note || ''} ${(p.source || []).join(' ')} ${p.effective.status}`.toLowerCase().includes(q);
+}
+
+function renderPresets() {
+  const d = S.detail;
+  if (!d || !$('#d-presets')) return;
+  const r = d.rules;
+  const activeId = r.active.custom ? null : r.active.presetId;
+  const queued = countBy(r.once.map((o) => o.choice.presetId));
+  const inSeq = new Set((r.sequence ? r.sequence.steps : []).map((s) => s.presetId));
+  const pinned = countBy(Object.values(r.pins).map((c) => c.presetId));
+  const list = d.presets.filter(presetMatches);
+  const rows = list.map((p) => presetRow(p, {
+    active: p.id === activeId,
+    isDefault: p.id === d.defaultPreset,
+    once: queued[p.id] || 0,
+    inSeq: inSeq.has(p.id),
+    pins: pinned[p.id] || 0,
+    editing: Boolean(S.editor && S.editor.presetId === p.id),
+  })).join('');
+  setHTML($('#d-presets'), `<p class="muted small">Showing ${list.length} of ${d.presets.length}</p>
+    <div class="presets" role="radiogroup" aria-label="Response used for every call">
+      ${r.active.custom ? customActiveRow(r.active.custom) : ''}${rows}
+      ${list.length ? '' : '<p class="empty">No response type matches this filter.</p>'}
+    </div>`);
+}
+
+function presetRow(p, o) {
+  const tags = [];
+  if (o.active) tags.push('<span class="tag tag-active">Every call</span>');
+  if (o.isDefault) tags.push('<span class="tag">Default</span>');
+  if (p.edited) tags.push('<span class="tag tag-edited">Edited</span>');
+  if (o.once) tags.push(`<span class="tag tag-info">Queued ×${o.once}</span>`);
+  if (o.inSeq) tags.push('<span class="tag tag-info">In sequence</span>');
+  if (o.pins) tags.push(`<span class="tag tag-info">Pinned ×${o.pins}</span>`);
+  const lid = `pl-${cssId(p.id)}`;
+  const pid = esc(p.id);
+  return `<div class="preset${o.active ? ' is-active' : ''}${o.editing ? ' is-editing' : ''}">
+    <input type="radio" name="active-preset" data-act="set-active" data-preset="${pid}" ${o.active ? 'checked' : ''} aria-labelledby="${lid}" title="Use for every call">
+    <div class="p-main">
+      <div class="p-label" id="${lid}">${statusPill(p.effective.status)}<span>${esc(p.label)}</span></div>
+      <div class="p-meta">${sourceBadges(p.source)}${tags.join('')}<code class="pid">${pid}</code></div>
+      ${p.note ? `<p class="p-note">${esc(p.note)}</p>` : ''}
+    </div>
+    <div class="p-actions">
+      <button class="small" data-act="set-active" data-preset="${pid}" ${o.active ? 'disabled' : ''}>Use for every call</button>
+      <button class="small ghost" data-act="once-preset" data-preset="${pid}">Use once</button>
+      <button class="small ghost" data-act="seq-add" data-preset="${pid}">Add to sequence</button>
+      <button class="small ghost" data-act="edit-preset" data-preset="${pid}">Edit</button>
+    </div>
+  </div>`;
+}
+function customActiveRow(custom) {
+  return `<div class="preset is-active">
+    <input type="radio" name="active-preset" checked disabled aria-labelledby="pl-custom">
+    <div class="p-main"><div class="p-label" id="pl-custom">${statusPill(custom.status)}<span>Custom response written by QA</span></div>
+      <div class="p-meta"><span class="tag tag-active">Every call</span><span class="tag tag-edited">Custom</span></div></div>
+    <div class="p-actions"><button class="small ghost" data-act="edit-custom">Edit</button><button class="small ghost" data-act="use-default">Back to default</button></div>
+  </div>`;
+}
+
+/* ---------- response editor ---------- */
+
+function newEditor(presetId, label, status, headers, bodyText) {
+  const e = {
+    presetId, label, status: String(status), headersText: pretty(headers || {}), bodyText: bodyText || '',
+    previewResId: S.editor ? S.editor.previewResId : '', preview: null, previewWith: '',
+  };
+  e.original = editorSnapshot(e);
+  return e;
+}
+const editorSnapshot = (e) => JSON.stringify([String(e.status), e.headersText, e.bodyText]);
+const editorDirty = () => Boolean(S.editor) && editorSnapshot(S.editor) !== S.editor.original;
+function confirmDiscard() {
+  return !editorDirty() || confirm('You have unsaved changes in the response editor. Throw them away?');
+}
+
+function openEditor(presetId) {
+  const p = presetById(S.detail, presetId);
+  if (!p) return;
+  if (S.editor && S.editor.presetId === presetId) { scrollToEditor(); return; }
+  if (!confirmDiscard()) return;
+  S.editor = newEditor(p.id, p.label, p.effective.status, p.effective.headers, p.effective.bodyText);
+  renderEditor(true);
+  renderPresets();
+}
+function openCustomEditor() {
+  const custom = S.detail.rules.active.custom;
+  if (!custom) return;
+  if (!confirmDiscard()) return;
+  S.editor = newEditor(null, 'Custom response', custom.status, custom.headers, custom.bodyText);
+  renderEditor(true);
+  renderPresets();
+}
+function closeEditor() {
+  if (!confirmDiscard()) return;
+  const presetId = S.editor && S.editor.presetId;
+  S.editor = null;
+  renderEditor(false);
+  renderPresets();
+  const opener = presetId ? $$('[data-act="edit-preset"]').find((b) => b.dataset.preset === presetId) : $('[data-act="edit-custom"]');
+  if (opener) opener.focus();
+}
+function scrollToEditor() {
+  const sec = $('#sec-editor');
+  if (!sec) return;
+  sec.scrollTop = 0;
+  const body = $('#ed-body');
+  if (body) body.focus({ preventScroll: true });
+}
+
+function renderEditor(scroll) {
+  const sec = $('#sec-editor');
+  if (!sec) return;
+  const e = S.editor;
+  if (!e) { sec.hidden = true; sec.innerHTML = ''; return; }
+  const p = e.presetId ? presetById(S.detail, e.presetId) : null;
+  const linked = Boolean(S.detail.resource);
+  sec.hidden = false;
+  sec.innerHTML = `
+    <div class="sec-h"><h2 id="h-editor">${p ? 'Edit response type' : 'Edit custom response'}</h2><button class="ghost small" data-act="ed-close" title="Close (Esc)">Close editor</button></div>
+    <div class="ed-of">${p ? `${statusPill(p.status)}<b>${esc(p.label)}</b>${p.edited ? '<span class="tag tag-edited">Edited</span>' : ''}<code class="pid">${esc(p.id)}</code>` : '<b>Custom response currently used for every call</b>'}</div>
+    <p class="help">Change anything below. Then either ${p ? '<b>save it into this response type</b> (used wherever this type is chosen: every call, once, sequence or pins), or ' : ''}send it as a <b>custom response</b> once or for every call.</p>
+    <div class="ed-top">
+      <div><label for="ed-status">HTTP status</label><input id="ed-status" type="number" min="100" max="599" data-bind="ed-status"></div>
+      <div><label for="ed-headers">Response headers (JSON object)</label><textarea id="ed-headers" class="code" rows="5" spellcheck="false" data-bind="ed-headers"></textarea></div>
+    </div>
+    <div class="body-h"><label for="ed-body">Response body (JSON; leave empty for no body)</label><span id="ed-dirty"></span></div>
+    <textarea id="ed-body" class="code big" rows="24" spellcheck="false" data-bind="ed-body" aria-describedby="ed-valid"></textarea>
+    <div id="ed-valid" class="valid" aria-live="polite"></div>
+    <details class="placeholders"><summary>Placeholders you can use in the body</summary><ul>
+      <li><code>{{res.x}}</code>: field <i>x</i> of the stored partner object this call is about, e.g. <code>{{res.id}}</code>, <code>{{res.pan.value}}</code>.</li>
+      <li><code>"...": "{{res}}"</code>: copy the whole stored object here; keys written after it override its fields.</li>
+      <li><code>{{now}}</code>, <code>{{now_compact}}</code>, <code>{{now_millis}}</code>: current time (IST) in the partner's formats. Also <code>{{today}}</code>, <code>{{tomorrow}}</code>, <code>{{yesterday}}</code>.</li>
+      <li><code>{{req.x}}</code> request body field, <code>{{query.x}}</code> query parameter, <code>{{params.id}}</code> URL part, <code>{{id}}</code> object id.</li>
+      <li><code>{"$each": "{{res.bank_accounts}}", "as": {…}}</code>: repeat for each item of a list; inside use <code>{{item.x}}</code>.</li>
+      <li><code>{{uuid}}</code>, <code>{{hex32}}</code>, <code>{{request_id}}</code>, <code>{{evt_id}}</code>: fresh random ids.</li>
+      <li>A value that is only a placeholder keeps its type (number, object, null). Inside other text it becomes text. Use “Preview with data” to check.</li>
+    </ul></details>
+    <div class="ed-actions">
+      <div class="ed-group"><span class="ed-gl">Tidy</span><button class="ghost" data-act="ed-format">Format JSON</button>
+        <button class="ghost" data-act="ed-expand" data-needs-valid title="Replace placeholders with every field of the real response so any field can be edited">Expand to full JSON</button></div>
+      ${p ? `<div class="ed-group"><span class="ed-gl">This response type</span>
+        <button data-act="ed-save" data-needs-valid>Save changes to this response type</button>
+        <button class="ghost" data-act="ed-restore" ${p.edited ? '' : 'disabled'} title="${p.edited ? 'Go back to the catalogue version' : 'Not edited yet'}">Restore original</button></div>` : ''}
+      <div class="ed-group"><span class="ed-gl">As a custom response</span>
+        <button class="ghost" data-act="ed-once" data-needs-valid>Send this as a one-off custom response</button>
+        <button class="ghost" data-act="ed-active" data-needs-valid>Use this custom response for every call</button>
+        <button class="ghost" data-act="ed-seq" data-needs-valid>Add to sequence</button></div>
+    </div>
+    <div class="preview">
+      <div class="row">
+        <div><label for="ed-res">Stored object id for preview (optional)</label><input id="ed-res" list="dl-res" data-bind="ed-res" placeholder="${linked ? 'sample object' : 'not linked to an object'}" ${linked ? '' : 'disabled'} autocomplete="off"></div>
+        <button class="ghost" data-act="ed-preview" data-needs-valid>Preview with data</button>
+      </div>
+      <div id="ed-preview-out"></div>
+    </div>`;
+  $('#ed-status').value = e.status;
+  $('#ed-headers').value = e.headersText;
+  $('#ed-body').value = e.bodyText;
+  $('#ed-res').value = e.previewResId;
+  updateValidity();
+  renderPreviewOut();
+  if (scroll) scrollToEditor();
+}
+
+function jsonError(text, error) {
+  const match = /position (\d+)/.exec(error.message);
+  if (!match || /line \d+/.test(error.message)) return error.message;
+  const before = text.slice(0, Number(match[1]));
+  const line = before.split('\n').length;
+  const column = before.length - before.lastIndexOf('\n');
+  return `${error.message} (line ${line}, column ${column})`;
+}
+function validateEditor(e) {
+  const out = { ok: true, errors: [], statusErr: false, headersErr: false, bodyErr: false, custom: null };
+  const status = Number(e.status);
+  if (!/^\s*\d+\s*$/.test(String(e.status)) || status < 100 || status > 599) {
+    out.statusErr = true;
+    out.errors.push('Status must be a whole number from 100 to 599.');
+  }
+  let headers = {};
+  if (e.headersText.trim()) {
+    try {
+      headers = JSON.parse(e.headersText);
+      if (!headers || typeof headers !== 'object' || Array.isArray(headers)) throw new Error('must be a JSON object, e.g. {"retry-after": "1"}');
+    } catch (error) {
+      out.headersErr = true;
+      out.errors.push('Headers: ' + jsonError(e.headersText, error));
+    }
+  }
+  if (e.bodyText.trim()) {
+    try { JSON.parse(e.bodyText); } catch (error) {
+      out.bodyErr = true;
+      out.errors.push('Body: ' + jsonError(e.bodyText, error));
+    }
+  }
+  out.ok = out.errors.length === 0;
+  if (out.ok) out.custom = { status, headers, bodyText: e.bodyText };
+  return out;
+}
+function updateValidity() {
+  const e = S.editor;
+  const sec = $('#sec-editor');
+  if (!e || !sec || sec.hidden) return;
+  const v = validateEditor(e);
+  const box = $('#ed-valid');
+  box.className = `valid ${v.ok ? 'ok' : 'bad'}`;
+  box.innerHTML = v.ok ? 'Valid JSON' : v.errors.map((x) => `<div>${esc(x)}</div>`).join('');
+  $('#ed-status').setAttribute('aria-invalid', String(v.statusErr));
+  $('#ed-headers').setAttribute('aria-invalid', String(v.headersErr));
+  $('#ed-body').setAttribute('aria-invalid', String(v.bodyErr));
+  $$('[data-needs-valid]', sec).forEach((b) => { b.disabled = !v.ok; });
+  $('#ed-dirty').innerHTML = editorDirty() ? '<span class="tag tag-edited">Unsaved changes</span>' : '';
+}
+function formatEditor() {
+  const e = S.editor;
+  const failed = [];
+  try { if (e.bodyText.trim()) e.bodyText = pretty(JSON.parse(e.bodyText)); } catch { failed.push('body'); }
+  try { if (e.headersText.trim()) e.headersText = pretty(JSON.parse(e.headersText)); } catch { failed.push('headers'); }
+  $('#ed-body').value = e.bodyText;
+  $('#ed-headers').value = e.headersText;
+  updateValidity();
+  if (failed.length) toast(`Could not format the ${failed.join(' and ')}: fix the JSON error first.`, 'err');
+}
+async function saveEditor(button) {
+  const e = S.editor;
+  if (!e || !e.presetId) return;
+  const v = validateEditor(e);
+  if (!v.ok) { toast('Fix the errors in the editor first.', 'err'); return; }
+  await act(button, async () => {
+    await epPost('/preset-edit', { presetId: e.presetId, ...v.custom });
+    e.original = editorSnapshot(e);
+    renderEditor(false);
+  }, 'Saved. This response type now sends your version wherever it is used.');
+  updateValidity();
+}
+async function restoreEditor(button) {
+  const e = S.editor;
+  if (!e || !e.presetId) return;
+  if (!confirm('Throw away your saved changes to this response type and go back to the original?')) return;
+  await act(button, async () => {
+    await epPost('/preset-restore', { presetId: e.presetId });
+    const p = presetById(S.detail, e.presetId);
+    S.editor = newEditor(p.id, p.label, p.effective.status, p.effective.headers, p.effective.bodyText);
+    renderEditor(false);
+    renderPresets();
+  }, 'Original response restored.');
+}
+async function editorAsCustom(button, mode) {
+  const v = validateEditor(S.editor);
+  if (!v.ok) { toast('Fix the errors in the editor first.', 'err'); return; }
+  if (mode === 'once') {
+    await act(button, () => epPost('/once', { choice: { custom: v.custom } }), 'Queued: the next call gets this custom response once.');
+  } else {
+    await act(button, () => epPost('/active', { custom: v.custom }), 'Every call now gets this custom response.');
+  }
+  updateValidity();
+}
+async function previewEditor(button) {
+  const e = S.editor;
+  const v = validateEditor(e);
+  if (!v.ok) return;
+  const resourceId = e.previewResId.trim();
+  await act(button, async () => {
+    e.preview = await api(`/endpoints/${enc(S.selectedId)}/preview`, { choice: { custom: v.custom }, resourceId: resourceId || undefined });
+    e.previewWith = resourceId;
+    renderPreviewOut();
+  });
+  updateValidity();
+}
+/**
+ * Lists every field of the response so testers can edit any of them. Fields the
+ * response type does not set stay linked to the stored object ("{{res.amount}}"),
+ * so ids, accounts and amounts still match whichever order core-server asks about.
+ * Replace a placeholder with a value to change that field.
+ */
+async function expandEditor(button) {
+  const e = S.editor;
+  const v = validateEditor(e);
+  if (!v.ok) return;
+  await act(button, async () => {
+    const template = e.bodyText.trim() ? JSON.parse(e.bodyText) : null;
+    const spreads = template && typeof template === 'object' && !Array.isArray(template) && template['...'] === '{{res}}';
+    if (!spreads) {
+      const rendered = await api(`/endpoints/${enc(S.selectedId)}/preview`, { choice: { custom: v.custom }, resourceId: e.previewResId.trim() || undefined });
+      e.bodyText = rendered.body === null || rendered.body === undefined ? '' : pretty(rendered.body);
+    } else {
+      const rendered = await api(`/endpoints/${enc(S.selectedId)}/preview`, { choice: { custom: v.custom }, resourceId: e.previewResId.trim() || undefined });
+      const expanded = { '...': '{{res}}' };
+      for (const key of Object.keys(rendered.body ?? {})) expanded[key] = key in template ? template[key] : `{{res.${key}}}`;
+      e.bodyText = pretty(expanded);
+    }
+    $('#ed-body').value = e.bodyText;
+  }, 'Every field is listed. "{{res.x}}" keeps the stored value; replace it with a value to change that field.');
+  updateValidity();
+}
+function renderPreviewOut() {
+  const out = $('#ed-preview-out');
+  if (!out || !S.editor) return;
+  const p = S.editor.preview;
+  if (!p) { out.innerHTML = ''; return; }
+  const headers = p.headers && Object.keys(p.headers).length ? `<h4>Headers</h4><pre class="json">${esc(pretty(p.headers))}</pre>` : '';
+  out.innerHTML = `<div class="pv-head">${statusPill(p.status)}<span class="muted small">Rendered with ${p && S.editor.previewWith ? `object <code>${esc(S.editor.previewWith)}</code>` : 'the sample object'}. This is what core-server would receive (request fields are empty in a preview).</span></div>
+    ${headers}<h4>Body</h4><pre class="json">${esc(p.body === null || p.body === undefined ? '(empty body)' : pretty(p.body))}</pre>`;
+}
+
+/* ---------- sequence, queue, pins, network ---------- */
+
+function seqFromRules(d) {
+  const s = d.rules.sequence;
+  return { steps: s ? s.steps.map((step) => ({ ...step })) : [], perResource: s ? s.perResource : true, dirty: false };
+}
+function seqAdd(choice) {
+  if (!S.seq) S.seq = seqFromRules(S.detail);
+  S.seq.steps.push(choice);
+  S.seq.dirty = true;
+  renderSeq();
+  toast(`Added as step ${S.seq.steps.length}. Press “Save sequence” to start using it.`);
+}
+function renderSeq() {
+  const el = $('#d-seq');
+  if (!el || !S.seq) return;
+  const s = S.seq;
+  const saved = S.detail.rules.sequence;
+  const last = s.steps.length - 1;
+  const chips = s.steps.map((c, i) => `${i ? '<li class="arrow" aria-hidden="true">→</li>' : ''}<li class="chip">
+      <span class="chip-n">${i === last && i > 0 ? `Call ${i + 1}+` : i === last ? 'Every call' : `Call ${i + 1}`}</span>${statusPill(choiceStatus(c))}
+      <span class="chip-l" title="${esc(choiceLabel(c))}">${esc(choiceLabel(c))}</span>
+      ${i > 0 ? `<button class="icon" data-act="seq-up" data-idx="${i}" aria-label="Move step ${i + 1} earlier" title="Move earlier">↑</button>` : ''}
+      <button class="icon" data-act="seq-remove" data-idx="${i}" aria-label="Remove step ${i + 1}" title="Remove step">×</button></li>`).join('');
+  const explain = s.steps.length
+    ? s.steps.map((c, i) => `Call ${i + 1} → ${short(choiceLabel(c), 50)}`).join(' · ') + ` · then step ${s.steps.length} repeats`
+    : 'No steps yet. Use “Add to sequence” on any response type, or pick one below.';
+  const savedText = saved
+    ? `Saved: ${saved.steps.length} step(s), ${saved.perResource ? 'counted per object' : 'counted across all calls'}.`
+    : 'No sequence saved.';
+  const type = S.detail.resource ? S.detail.resource.type : 'object';
+  setHTML(el, `<ol class="chips" aria-label="Sequence steps">${chips}</ol>
+    <p class="explain">${esc(explain)}</p>
+    <label class="check"><input type="checkbox" data-act="seq-per" ${s.perResource ? 'checked' : ''}> Count calls separately for each object (each <code>${esc(type)}</code> id starts at step 1)</label>
+    <div class="row">
+      <button data-act="seq-save" ${s.dirty ? '' : 'disabled'}>Save sequence</button>
+      <button class="ghost" data-act="seq-revert" ${s.dirty ? '' : 'disabled'}>Undo unsaved changes</button>
+      <button class="ghost danger" data-act="seq-clear" ${saved || s.steps.length ? '' : 'disabled'}>Clear sequence</button>
+      <span class="muted small">${esc(savedText)}</span>${s.dirty ? '<span class="tag tag-edited">Unsaved changes</span>' : ''}
+    </div>`);
+}
+async function seqSave(button) {
+  const s = S.seq;
+  await act(button, async () => {
+    S.seq = null;
+    await epPost('/sequence', { steps: s.steps, perResource: s.perResource });
+  }, s.steps.length ? 'Sequence saved. Counting starts again from call 1.' : 'Sequence cleared.');
+  if (!S.seq) S.seq = s;
+}
+async function seqClear(button) {
+  await act(button, async () => {
+    S.seq = null;
+    await epPost('/sequence', { steps: [], perResource: true });
+  }, 'Sequence cleared.');
+  if (!S.seq) S.seq = seqFromRules(S.detail);
+  renderSeq();
+}
+
+function renderOnce() {
+  const el = $('#d-once');
+  if (!el) return;
+  const once = S.detail.rules.once;
+  setHTML(el, once.length
+    ? `<ol class="q">${once.map((o) => `<li>${statusPill(choiceStatus(o.choice))} ${esc(choiceLabel(o.choice))}${o.resourceId ? ` <span class="muted small">only for <code>${esc(o.resourceId)}</code></span>` : ''}</li>`).join('')}</ol>
+       <div class="row"><button class="ghost danger small" data-act="once-clear">Clear queue</button></div>`
+    : '<p class="empty">Queue is empty.</p>');
+}
+function renderPins() {
+  const el = $('#d-pins');
+  if (!el) return;
+  const pins = Object.entries(S.detail.rules.pins);
+  setHTML(el, pins.length
+    ? `<ul class="pins">${pins.map(([id, c]) => `<li><code>${esc(id)}</code> → ${statusPill(choiceStatus(c))} <span>${esc(choiceLabel(c))}</span>
+        <span class="spacer"></span><button class="ghost small" data-act="pin-remove" data-id="${esc(id)}">Remove</button></li>`).join('')}</ul>`
+    : '<p class="empty">No pins.</p>');
+}
+function renderNetNow() {
+  const el = $('#d-net-now');
+  if (el) setHTML(el, `Saved: delay ${esc(S.detail.rules.delayMs)} ms · ${esc(netText(S.detail.rules))}`);
+}
+function renderRecent() {
+  const el = $('#d-recent');
+  if (!el || !S.detail) return;
+  const list = S.logs.filter((l) => l.scenario === S.detail.id).slice(-25).reverse();
+  setHTML(el, list.length ? logTable(list, false)
+    : '<p class="empty">No calls since the last reset. Use the app (or core-server) to trigger this API.</p>');
+}
+function renderResDatalist() {
+  const type = S.detail && S.detail.resource ? S.detail.resource.type : null;
+  setHTML($('#dl-res'), type ? S.resources.filter((r) => r.type === type)
+    .map((r) => `<option value="${esc(r.id)}">${esc(keyStatus(r.value))}</option>`).join('') : '');
+}
+
+/* ---------- logs ---------- */
+
+const isErrorLog = (l) => l.scenario === 'unmatched' || !l.status || l.status >= 400;
+
+async function pollLogs() {
+  S.logPolls += 1;
+  const resync = S.logPolls % 10 === 0; // also catches a server restart or logs cleared elsewhere
+  let fresh;
+  try {
+    fresh = await api('/logs?since=' + (resync ? 0 : S.lastLogId));
+  } catch {
+    return;
+  }
+  if (!resync && !fresh.length) return;
+  const before = S.logs.length ? S.logs[S.logs.length - 1].id : 0;
+  S.logs = (resync ? fresh : S.logs.concat(fresh)).slice(-300);
+  S.lastLogId = S.logs.length ? S.logs[S.logs.length - 1].id : 0;
+  if (!resync || before !== S.lastLogId || fresh.length !== S.logs.length) {
+    $('#tc-logs').textContent = S.logs.length;
+    renderLogs();
+    renderRecent();
+  }
+}
+
+function logTable(list, full) {
+  const cols = full ? 7 : 5;
+  const rows = list.map((l) => {
+    const open = S.expanded.has(l.id);
+    const unmatched = l.scenario === 'unmatched';
+    const apiCell = unmatched
+      ? (/^\/__mock|^\/favicon\.ico/.test(String(l.path)) ? '<b>Browser / dashboard request, not core-server</b>' : '<b class="bad-t">NOT MOCKED</b>')
+      : esc((S.byId[l.scenario] || {}).title || l.scenario);
+    return `<tr class="log${unmatched ? ' unmatched' : isErrorLog(l) ? ' err' : ''}" data-act="toggle-log" data-id="${esc(l.id)}" tabindex="0" aria-expanded="${open}">
+        <td class="nowrap">${esc(fmtTime(l.at))}</td>
+        ${full ? `<td>${methodBadge(l.method)}</td>` : ''}<td class="mono path">${full ? '' : esc(l.method) + ' '}${esc(l.path)}</td>
+        <td>${statusPill(l.status)}</td><td class="num">${esc(l.durationMs)} ms</td>
+        ${full ? `<td>${apiCell}</td>` : ''}<td class="note">${esc(l.note || '')}</td></tr>
+      ${open ? `<tr class="log-detail"><td colspan="${cols}">${logDetail(l)}</td></tr>` : ''}`;
+  }).join('');
+  return `<div class="table-wrap"><table><thead><tr><th>Time</th>${full ? '<th>Method</th>' : ''}<th>Path</th><th>Status</th><th>Took</th>${full ? '<th>API</th>' : ''}<th>Response used</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function logDetail(l) {
+  const response = l.response === null || l.response === undefined ? '(no response sent)' : pretty(l.response);
+  const open = l.scenario !== 'unmatched' && S.byId[l.scenario] && !(S.tab === 'apis' && S.selectedId === l.scenario)
+    ? `<button class="ghost small" data-act="open-api" data-id="${esc(l.scenario)}">Open this API</button>` : '';
+  return `<div class="two"><div><h4>Request core-server sent</h4><pre class="json">${esc(pretty(l.request))}</pre></div>
+    <div><h4>Response the mock sent</h4><pre class="json">${esc(response)}</pre></div></div>${open}`;
+}
+function renderLogs() {
+  if (S.tab !== 'logs') return;
+  const v = S.logView;
+  const q = v.q.trim().toLowerCase();
+  const list = S.logs.filter((l) => (!v.errorsOnly || isErrorLog(l)) &&
+    (!q || `${l.method} ${l.path} ${l.status} ${l.scenario} ${l.note || ''} ${(S.byId[l.scenario] || {}).title || ''}`.toLowerCase().includes(q))).reverse();
+  $('#logs-count').textContent = `${list.length} of ${S.logs.length} shown (newest first)`;
+  setHTML($('#logs-list'), list.length ? logTable(list, true)
+    : `<p class="empty">${S.logs.length ? 'No request matches the filter.' : 'No requests yet. Use the app and calls will appear here.'}</p>`);
+}
+function downloadLogs() {
+  const blob = new Blob([pretty(S.logs)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `partner-mock-logs-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
+/* ---------- resources ---------- */
+
+async function pollResources() {
+  try {
+    S.resources = await api('/resources');
+  } catch {
+    return;
+  }
+  $('#tc-resources').textContent = S.resources.length;
+  renderResDatalist();
+  renderWhDatalist();
+  if (S.tab === 'resources') renderResources();
+}
+const currentRes = () => S.resSel && S.resources.find((r) => r.type === S.resSel.type && String(r.id) === String(S.resSel.id));
+
+function renderResources() {
+  const groups = groupBy(S.resources, (r) => r.type);
+  const types = Object.keys(groups).sort();
+  const html = types.map((type) => `<h3 class="res-type">${esc(type)} <span class="count">${groups[type].length}</span></h3>
+    <div class="table-wrap"><table><thead><tr><th>Id</th><th>Status / state</th><th>Created</th></tr></thead><tbody>
+    ${groups[type].map((r) => {
+      const sel = S.resSel && S.resSel.type === r.type && String(S.resSel.id) === String(r.id);
+      return `<tr data-act="res-select" data-type="${esc(r.type)}" data-id="${esc(r.id)}" tabindex="0" class="${sel ? 'sel' : ''}" aria-selected="${Boolean(sel)}">
+        <td class="mono">${esc(r.id)}</td><td>${esc(keyStatus(r.value) || '-')}</td><td class="nowrap">${esc(r.value && r.value.created_at ? r.value.created_at : '-')}</td></tr>`;
+    }).join('')}</tbody></table></div>`).join('');
+  setHTML($('#res-list'), html || '<p class="empty">The fake partner has not stored anything yet. Objects appear here when core-server creates them, for example a pre-verification.</p>');
+  renderResView();
+}
+function renderResDetail() {
+  const el = $('#res-detail');
+  const r = currentRes();
+  el._html = null;
+  if (!S.resSel) { el.innerHTML = '<p class="empty">Click an object on the left to see and change it.</p>'; return; }
+  if (!r) { el.innerHTML = `<p class="empty">Object <code>${esc(S.resSel.id)}</code> no longer exists (deleted or reset).</p>`; return; }
+  el.innerHTML = `
+    <div class="sec-h"><h2>${esc(r.type)} <code>${esc(r.id)}</code></h2><button class="ghost danger small" data-act="res-delete">Delete object</button></div>
+    <h4>Current value</h4><div id="res-view"></div>
+    <h4><label for="res-edit">Change fields</label></h4>
+    <p class="help">Edit the JSON and press Save. It is <b>merged</b> into the stored object: fields you change are replaced, fields you remove stay as they were (set a field to <code>null</code> to blank it). The next GET for this object returns your change.</p>
+    <textarea id="res-edit" class="code" rows="18" spellcheck="false" data-bind="res-edit"></textarea>
+    <div id="res-valid" class="valid" aria-live="polite"></div>
+    <div class="row"><button data-act="res-save">Save (merge into stored object)</button><button class="ghost" data-act="res-reload">Reload current value into the editor</button></div>`;
+  $('#res-edit').value = S.resDraft;
+  renderResView();
+  validateResDraft();
+}
+function renderResView() {
+  const el = $('#res-view');
+  if (!el) return;
+  const r = currentRes();
+  setHTML(el, r ? `<pre class="json">${esc(pretty(r.value))}</pre>${r.meta && Object.keys(r.meta).length
+    ? `<h4>Request facts the partner kept (not returned in responses)</h4><pre class="json">${esc(pretty(r.meta))}</pre>` : ''}`
+    : '<p class="empty">This object no longer exists.</p>');
+}
+function parseResDraft() {
+  try {
+    const value = JSON.parse(S.resDraft);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'Must be a JSON object { … }.' };
+    return { value };
+  } catch (error) {
+    return { error: jsonError(S.resDraft, error) };
+  }
+}
+function validateResDraft() {
+  const box = $('#res-valid');
+  if (!box) return;
+  const parsed = parseResDraft();
+  box.className = `valid ${parsed.error ? 'bad' : 'ok'}`;
+  box.textContent = parsed.error ? parsed.error : 'Valid JSON';
+  $('#res-edit').setAttribute('aria-invalid', String(Boolean(parsed.error)));
+  const save = $('[data-act="res-save"]');
+  if (save) save.disabled = Boolean(parsed.error);
+}
+function selectResource(type, id) {
+  S.resSel = { type, id };
+  const r = currentRes();
+  S.resDraft = r ? pretty(r.value) : '';
+  renderResources();
+  renderResDetail();
+}
+async function saveResource(button) {
+  const parsed = parseResDraft();
+  if (parsed.error) { toast(parsed.error, 'err'); return; }
+  const { type, id } = S.resSel;
+  await act(button, async () => {
+    const saved = await api(`/resources/${enc(type)}/${enc(id)}`, parsed.value);
+    S.resDraft = pretty(saved);
+    await pollResources();
+    renderResDetail();
+  }, 'Saved into the stored object.');
+}
+async function deleteResource(button) {
+  const { type, id } = S.resSel;
+  if (!confirm(`Delete ${type} ${id}?\n\nThe fake partner forgets it. Later GETs for this id get the sample object instead.`)) return;
+  await act(button, async () => {
+    await api(`/resources/${enc(type)}/${enc(id)}/delete`, {});
+    S.resSel = null;
+    await pollResources();
+    renderResources();
+    renderResDetail();
+  }, 'Object deleted.');
+}
+
+/* ---------- webhooks ---------- */
+
+function notAvailableHTML(what, retryAct) {
+  return `<div class="na"><strong>${esc(what)} are not available yet.</strong> This version of the mock server does not have them (it answered “not found”). Ask the mock developer to update it, then <button class="ghost small" data-act="${retryAct}">check again</button>.</div>`;
+}
+const whEvent = () => S.wh.catalogue.find((e) => e.type === S.wh.type);
+
+async function loadWebhooks() {
+  const w = S.wh;
+  try {
+    w.catalogue = (await api('/webhooks/catalogue')) || [];
+    w.available = true;
+    w.error = '';
+    if (!whEvent() && w.catalogue.length) w.type = w.catalogue[0].type;
+  } catch (error) {
+    w.available = notBuilt(error) ? false : null;
+    w.error = error.message;
+  }
+  renderWebhooksForm();
+  if (w.available) loadDeliveries();
+  else setHTML($('#wh-deliveries'), '');
+}
+function renderWebhooksForm() {
+  const w = S.wh;
+  const el = $('#wh-form');
+  if (w.available === false) { el.innerHTML = notAvailableHTML('Webhook controls', 'wh-retry'); return; }
+  if (w.available === null) {
+    el.innerHTML = w.error ? `<div class="banner bad">${esc(w.error)} <button class="ghost small" data-act="wh-retry">Try again</button></div>` : '<p class="muted">Loading…</p>';
+    return;
+  }
+  if (!w.catalogue.length) { el.innerHTML = '<p class="empty">The mock has no webhook events defined yet.</p>'; return; }
+  const groups = groupBy(w.catalogue, (e) => e.objectType);
+  const options = Object.keys(groups).map((t) => `<optgroup label="${esc(t)}">${groups[t]
+    .map((e) => `<option value="${esc(e.type)}" ${e.type === w.type ? 'selected' : ''}>${esc(e.label)}${e.label === e.type ? '' : ` (${esc(e.type)})`}</option>`).join('')}</optgroup>`).join('');
+  el.innerHTML = `
+    <div class="form-grid">
+      <div><label for="wh-type">Event</label><select id="wh-type" data-bind="wh-type">${options}</select><div id="wh-meta" class="p-meta"></div></div>
+      <div><label for="wh-res">Object id <span id="wh-res-type"></span></label><input id="wh-res" list="dl-wh-res" data-bind="wh-res" placeholder="pick or type an id" autocomplete="off"></div>
+    </div>
+    <div class="row"><button data-act="wh-preview">Preview payload</button></div>
+    <div id="wh-payload-wrap" ${w.payloadText ? '' : 'hidden'}>
+      <p class="muted small" id="wh-target"></p>
+      <label for="wh-payload">Payload (change anything before sending)</label>
+      <textarea id="wh-payload" class="code big" rows="18" spellcheck="false" data-bind="wh-payload"></textarea>
+      <div id="wh-valid" class="valid" aria-live="polite"></div>
+      <div class="row"><button class="ghost" data-act="wh-format">Format JSON</button><button data-act="wh-send">Send webhook to core-server</button></div>
+    </div>
+    <div id="wh-result" aria-live="polite"></div>`;
+  $('#wh-res').value = w.resourceId;
+  $('#wh-payload').value = w.payloadText;
+  renderWhMeta();
+  renderWhDatalist();
+  validateWhPayload();
+  renderWhResult();
+}
+function renderWhMeta() {
+  const ev = whEvent();
+  const meta = $('#wh-meta');
+  if (meta) meta.innerHTML = ev ? `${sourceBadges(ev.source)}<span class="muted small">about a <code>${esc(ev.objectType)}</code></span>` : '';
+  const label = $('#wh-res-type');
+  if (label) label.innerHTML = ev ? `<span class="muted">(stored <code>${esc(ev.objectType)}</code> objects)</span>` : '';
+}
+function renderWhDatalist() {
+  const ev = whEvent();
+  setHTML($('#dl-wh-res'), ev ? S.resources.filter((r) => r.type === ev.objectType)
+    .map((r) => `<option value="${esc(r.id)}">${esc(keyStatus(r.value))}</option>`).join('') : '');
+}
+function validateWhPayload() {
+  const box = $('#wh-valid');
+  if (!box) return;
+  let error = '';
+  try { JSON.parse(S.wh.payloadText || 'null'); } catch (e) { error = jsonError(S.wh.payloadText, e); }
+  box.className = `valid ${error ? 'bad' : 'ok'}`;
+  box.textContent = error || 'Valid JSON';
+  $('#wh-payload').setAttribute('aria-invalid', String(Boolean(error)));
+  const send = $('[data-act="wh-send"]');
+  if (send) send.disabled = Boolean(error);
+}
+function deliveryHTML(d) {
+  const body = d.responseBody === undefined || d.responseBody === null || d.responseBody === '' ? ''
+    : `<h4>core-server replied</h4><pre class="json">${esc(typeof d.responseBody === 'string' ? d.responseBody : pretty(d.responseBody))}</pre>`;
+  return `<div class="banner ${d.ok ? 'ok' : 'bad'}"><strong>${d.ok ? 'Delivered' : 'Not delivered'}</strong> ${statusPill(d.status)} ${d.error ? esc(d.error) : ''}</div>${body}`;
+}
+function renderWhResult() {
+  const el = $('#wh-result');
+  if (el) el.innerHTML = S.wh.result ? `<h4>Result</h4>${deliveryHTML(S.wh.result)}` : '';
+  const target = $('#wh-target');
+  if (target) target.innerHTML = S.wh.target ? `Will be sent to <code>${esc(S.wh.target)}</code>` : '';
+}
+async function previewWebhook(button) {
+  const w = S.wh;
+  if (!w.type) { toast('Pick an event first.', 'err'); return; }
+  await act(button, async () => {
+    const result = await api('/webhooks/preview', { type: w.type, resourceId: w.resourceId.trim() || undefined });
+    w.payloadText = pretty(result.payload);
+    w.target = result.target || '';
+    w.result = null;
+    renderWebhooksForm();
+    $('#wh-payload').focus();
   });
 }
-async function refresh(){
-  try{renderStatus(await api('status'));renderState(await api('state'));$('running').className='pill';$('running').textContent='Running'}
-  catch{$('running').className='pill bad';$('running').textContent='Server not reachable'}
+async function sendWebhook(button) {
+  const w = S.wh;
+  let payload;
+  try { payload = JSON.parse(w.payloadText); } catch (error) { toast('Payload is not valid JSON: ' + error.message, 'err'); return; }
+  await act(button, async () => {
+    w.result = await api('/webhooks/send', { payload });
+    renderWhResult();
+    loadDeliveries();
+    return w.result;
+  }, (d) => (d && d.ok === false ? 'Sent, but core-server did not accept it. See the result below.' : 'Webhook sent.'));
 }
-async function pollLogs(){
-  try{const fresh=await api('logs?since='+lastLogId);if(fresh.length){logs=logs.concat(fresh).slice(-300);lastLogId=fresh[fresh.length-1].id;renderLogs()}}catch{}
+async function loadDeliveries() {
+  try {
+    S.wh.deliveries = (await api('/webhooks/deliveries')) || [];
+  } catch (error) {
+    setHTML($('#wh-deliveries'), notBuilt(error) ? notAvailableHTML('Webhook deliveries', 'wh-retry') : `<p class="empty">${esc(error.message)}</p>`);
+    return;
+  }
+  renderDeliveries();
 }
-$('load').onclick=()=>api('scenario',{id:$('scenario').value}).then(()=>{toast('Scenario loaded');refresh()}).catch(e=>toast(e.message));
-$('reset').onclick=()=>api('scenario',{id:status.scenario.id}).then(()=>{toast('Scenario reset');refresh()});
-$('save-delay').onclick=()=>api('delay',{seconds:Number($('delay').value)}).then(()=>toast('Delay saved')).catch(e=>toast(e.message));
-$('auth-failure').onchange=()=>api('auth-failure',{mode:$('auth-failure').value}).then(()=>toast('Authentication mode saved'));
-$('save-latency').onclick=()=>api('latency',{ms:Number($('latency').value)}).then(()=>toast('Latency saved'));
-$('add-fault').onclick=()=>{let body;const raw=$('f-body').value.trim();if(raw){try{body=JSON.parse(raw)}catch{toast('Custom body is not valid JSON');return}}
-  api('faults',{method:$('f-method').value,path:$('f-path').value.trim(),mode:$('f-mode').value,status:Number($('f-status').value),delayMs:Number($('f-delay').value),once:$('f-once').checked,body}).then(()=>{toast('Override added');refresh()}).catch(e=>toast(e.message))};
-$('clear-faults').onclick=()=>api('faults/clear',{}).then(refresh);
-$('clear-logs').onclick=()=>api('logs/clear',{}).then(()=>{logs=[];renderLogs()});
-$('errors-only').onchange=renderLogs;
-$('copy-report').onclick=async()=>copy(JSON.stringify(await api('report'),null,2));
-document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy($(b.dataset.copy).textContent));
-$('copy-ios').onclick=()=>copy(`xcrun simctl openurl booted "${status.magicLink}"`);
-$('copy-android').onclick=()=>copy(`adb shell am start -a android.intent.action.VIEW -d "${status.magicLink}"`);
-let variants=[];
-function showVariant(){const e=variants[Number($('v-endpoint').value)];const v=e&&e.variants[Number($('v-variant').value)];if(!v)return;$('v-expect').textContent=`Expected in the app: ${v.expect}`;$('v-body').textContent=v.status?`HTTP ${v.status}\n${JSON.stringify(v.body,null,2)}`:'No response is sent (connection held or dropped).'}
-function showEndpoint(){const e=variants[Number($('v-endpoint').value)];const vs=$('v-variant');vs.replaceChildren();if(!e)return;e.variants.forEach((v,i)=>vs.appendChild(el('option',{value:String(i)},`${v.label}${v.status?' · '+v.status:''}`)));showVariant()}
-async function loadVariants(){try{variants=await api('variants');const sel=$('v-endpoint');const groups={};variants.forEach((e,i)=>{if(!groups[e.module]){groups[e.module]=el('optgroup',{label:e.module});sel.appendChild(groups[e.module])}groups[e.module].appendChild(el('option',{value:String(i)},`${e.title} · ${e.method} ${e.path}`))});showEndpoint()}catch{$('v-expect').textContent='Could not load API scenarios.'}}
-$('v-endpoint').onchange=showEndpoint;$('v-variant').onchange=showVariant;
-$('v-apply').onclick=()=>{const e=variants[Number($('v-endpoint').value)];const v=e&&e.variants[Number($('v-variant').value)];if(!v)return;api('variants/apply',{method:e.method,path:e.path,id:v.id,once:$('v-once').checked}).then(()=>{toast(`Applied: ${v.label}`);refresh()}).catch(x=>toast(x.message))};
-loadVariants();refresh();pollLogs();setInterval(refresh,3000);setInterval(pollLogs,1500);
+function renderDeliveries() {
+  const list = S.wh.deliveries.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const rows = list.map((d) => {
+    const open = S.wh.expanded.has(String(d.id));
+    return `<tr class="${d.ok ? '' : 'err'}" data-act="wh-toggle" data-id="${esc(d.id)}" tabindex="0" aria-expanded="${open}">
+      <td class="nowrap">${esc(fmtTime(d.at))}</td><td class="mono">${esc(d.type)}</td><td class="mono">${esc(d.eventId || '')}</td>
+      <td>${statusPill(d.status)}</td><td>${d.ok ? 'Delivered' : '<b class="bad-t">Failed</b>'}</td>
+      <td>${d.auto ? '<span class="tag tag-info">Auto</span>' : '<span class="tag">Manual</span>'}</td></tr>
+      ${open ? `<tr class="log-detail"><td colspan="6"><div class="two"><div><h4>Payload</h4><pre class="json">${esc(pretty(d.payload))}</pre></div><div>${deliveryHTML(d)}</div></div></td></tr>` : ''}`;
+  }).join('');
+  setHTML($('#wh-deliveries'), list.length
+    ? `<div class="table-wrap"><table><thead><tr><th>Time</th><th>Event</th><th>Event id</th><th>HTTP</th><th>Result</th><th>Sent by</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : '<p class="empty">No webhooks sent yet.</p>');
+}
+
+/* ---------- hosted pages ---------- */
+
+async function loadPages() {
+  const p = S.pages;
+  try {
+    const result = await api('/pages/settings');
+    p.kinds = (result && result.kinds) || [];
+    p.available = true;
+    p.error = '';
+  } catch (error) {
+    p.available = notBuilt(error) ? false : null;
+    p.error = error.message;
+  }
+  renderPages();
+}
+function renderPages() {
+  const p = S.pages;
+  const el = $('#pages-body');
+  if (p.available === false) { el.innerHTML = notAvailableHTML('Hosted page settings', 'pages-retry'); return; }
+  if (p.available === null) {
+    el.innerHTML = p.error ? `<div class="banner bad">${esc(p.error)} <button class="ghost small" data-act="pages-retry">Try again</button></div>` : '<p class="muted">Loading…</p>';
+    return;
+  }
+  if (!p.kinds.length) { el.innerHTML = '<p class="empty">No hosted pages are defined yet.</p>'; return; }
+  el.innerHTML = `<div class="pages">${p.kinds.map((k) => {
+    const id = cssId(k.kind);
+    return `<div class="card" aria-labelledby="pg-h-${id}">
+      <h3 id="pg-h-${id}">${esc(k.label)}</h3><div class="muted small"><code>${esc(k.kind)}</code></div>
+      <div><label for="pg-out-${id}">Outcome</label><select id="pg-out-${id}">${(k.outcomes || [])
+        .map((o) => `<option value="${esc(o.id)}" ${o.id === k.outcome ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></div>
+      <div><label for="pg-sec-${id}">Seconds the mock page stays open</label><input id="pg-sec-${id}" type="number" min="0" max="3600" step="1" value="${esc(k.seconds ?? 5)}"></div>
+      <label class="check"><input type="checkbox" id="pg-auto-${id}" ${k.autoWebhooks ? 'checked' : ''}> Send the matching webhooks automatically</label>
+      <div class="row"><button data-act="pages-save" data-id="${esc(k.kind)}">Save</button></div>
+    </div>`;
+  }).join('')}</div>`;
+}
+async function savePage(button) {
+  const kind = button.dataset.id;
+  const id = cssId(kind);
+  const seconds = Number($('#pg-sec-' + id).value);
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > 3600) { toast('Seconds must be a whole number from 0 to 3600.', 'err'); return; }
+  const body = { kind, seconds, outcome: $('#pg-out-' + id).value, autoWebhooks: $('#pg-auto-' + id).checked };
+  await act(button, async () => {
+    await api('/pages/settings', body);
+    await loadPages();
+  }, 'Hosted page settings saved.');
+}
+
+/* ---------- reset ---------- */
+
+async function resetAll(button) {
+  if (!confirm('Reset EVERYTHING?\n\nEvery API goes back to its default response. All edits, custom responses, sequences, pins, queues and network settings are removed, the fake partner forgets all stored objects, and the logs are cleared.')) return;
+  await act(button, async () => {
+    await api('/reset-all', {});
+    S.logs = [];
+    S.expanded.clear();
+    S.editor = null;
+    S.seq = null;
+    S.resSel = null;
+    $('#tc-logs').textContent = '0';
+    await Promise.all([pollStatus(), pollCatalogue(), pollResources()]);
+    if (S.selectedId) await loadDetail(true);
+    renderLogs();
+    if (S.tab === 'resources') renderResDetail();
+  }, 'Everything is back to defaults.');
+}
+async function resetEndpoint(button) {
+  const d = S.detail;
+  if (!confirm(`Reset “${d.title}”?\n\nRemoves edits, custom responses, the sequence, pins, the queue and network settings for this API only.`)) return;
+  await act(button, async () => {
+    const fresh = await api(`/endpoints/${enc(d.id)}/reset`, {});
+    S.editor = null;
+    S.seq = null;
+    applyDetail(fresh, true);
+    pollCatalogue();
+  }, 'This API is back to its defaults.');
+}
+
+/* ---------- tabs & routing ---------- */
+
+const TABS = ['apis', 'resources', 'webhooks', 'pages', 'logs'];
+
+function showTab(name) {
+  if (!TABS.includes(name)) name = 'apis';
+  const changed = S.tab !== name;
+  S.tab = name;
+  $$('.tab').forEach((b) => {
+    const on = b.dataset.id === name;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  $$('.panel').forEach((p) => { p.hidden = p.id !== 'tab-' + name; });
+  writeHash();
+  if (!changed && name !== 'apis') return;
+  if (name === 'logs') renderLogs();
+  if (name === 'resources') { pollResources().then(() => { renderResources(); renderResDetail(); }); }
+  if (name === 'webhooks') { if (S.wh.available) loadDeliveries(); else loadWebhooks(); }
+  if (name === 'pages') loadPages();
+}
+function writeHash() {
+  const hash = S.tab === 'apis' && S.selectedId ? '#api=' + enc(S.selectedId) : '#tab=' + S.tab;
+  if (location.hash !== hash) history.replaceState(null, '', hash);
+}
+function readHash() {
+  const match = /^#(api|tab)=(.+)$/.exec(location.hash);
+  if (!match) return {};
+  return match[1] === 'api' ? { api: decodeURIComponent(match[2]) } : { tab: decodeURIComponent(match[2]) };
+}
+
+/* ---------- events ---------- */
+
+const ACTIONS = {
+  tab: (el) => showTab(el.dataset.id),
+  'reset-all': (el) => resetAll(el),
+  overview: () => showOverview(),
+  'toggle-flow': (el) => {
+    const name = el.dataset.id;
+    if (S.collapsed.has(name)) S.collapsed.delete(name); else S.collapsed.add(name);
+    renderSidebar();
+  },
+  'expand-all': () => { S.collapsed.clear(); renderSidebar(); },
+  'collapse-all': () => { S.catalogue.forEach((f) => S.collapsed.add(f.name)); renderSidebar(); },
+  select: (el) => selectEndpoint(el.dataset.id),
+  'open-api': (el) => selectEndpoint(el.dataset.id),
+  jump: (el) => { const target = document.getElementById(el.dataset.id); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'pf-cls': (el) => {
+    S.presetFilter.cls = el.dataset.id;
+    $$('[data-act="pf-cls"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === S.presetFilter.cls)));
+    renderPresets();
+  },
+  'set-active': (el) => act(el, () => epPost('/active', { presetId: el.dataset.preset }), `Every call now gets: ${short(presetLabel(el.dataset.preset), 90)}`),
+  'use-default': (el) => act(el, () => epPost('/active', { presetId: S.detail.defaultPreset }), 'Back to the default response.'),
+  'once-preset': (el) => act(el, () => epPost('/once', { choice: { presetId: el.dataset.preset } }), `Queued for the next call only: ${short(presetLabel(el.dataset.preset), 80)}`),
+  'seq-add': (el) => seqAdd({ presetId: el.dataset.preset }),
+  'edit-preset': (el) => openEditor(el.dataset.preset),
+  'edit-custom': () => openCustomEditor(),
+  'ed-close': () => closeEditor(),
+  'ed-format': () => formatEditor(),
+  'ed-expand': (el) => expandEditor(el),
+  'ed-save': (el) => saveEditor(el),
+  'ed-restore': (el) => restoreEditor(el),
+  'ed-once': (el) => editorAsCustom(el, 'once'),
+  'ed-active': (el) => editorAsCustom(el, 'active'),
+  'ed-seq': () => { const v = validateEditor(S.editor); if (v.ok) seqAdd({ custom: v.custom }); },
+  'ed-preview': (el) => previewEditor(el),
+  'seq-add-pick': () => seqAdd({ presetId: $('#seq-pick').value }),
+  'seq-remove': (el) => { S.seq.steps.splice(Number(el.dataset.idx), 1); S.seq.dirty = true; renderSeq(); },
+  'seq-up': (el) => {
+    const i = Number(el.dataset.idx);
+    const steps = S.seq.steps;
+    [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]];
+    S.seq.dirty = true;
+    renderSeq();
+  },
+  'seq-per': (el) => { S.seq.perResource = el.checked; S.seq.dirty = true; renderSeq(); },
+  'seq-save': (el) => seqSave(el),
+  'seq-revert': () => { S.seq = seqFromRules(S.detail); renderSeq(); },
+  'seq-clear': (el) => seqClear(el),
+  'once-add': (el) => {
+    const resourceId = $('#once-res').value.trim();
+    act(el, () => epPost('/once', { choice: { presetId: $('#once-preset').value }, resourceId: resourceId || undefined }), 'Added to the one-off queue.');
+  },
+  'once-clear': (el) => act(el, () => epPost('/once/clear', {}), 'Queue cleared.'),
+  'pin-add': (el) => {
+    const resourceId = $('#pin-res').value.trim();
+    if (!resourceId) { toast('Pick or type an object id to pin.', 'err'); $('#pin-res').focus(); return; }
+    act(el, () => epPost('/pin', { resourceId, choice: { presetId: $('#pin-preset').value } }), `Pinned ${resourceId}.`);
+  },
+  'pin-remove': (el) => act(el, () => epPost('/pin', { resourceId: el.dataset.id, choice: null }), 'Pin removed.'),
+  'net-save': (el) => {
+    const delayMs = Number($('#net-delay').value || 0);
+    const rateLimitEvery = Number($('#net-n').value || 1);
+    if (!Number.isFinite(delayMs) || delayMs < 0 || delayMs > 120000) { toast('Delay must be from 0 to 120000 ms.', 'err'); return; }
+    if (!Number.isInteger(rateLimitEvery) || rateLimitEvery < 1) { toast('N must be a whole number of 1 or more.', 'err'); return; }
+    act(el, () => epPost('/settings', { delayMs, network: $('#net-mode').value, rateLimitEvery }), 'Network & timing saved.');
+  },
+  'reset-endpoint': (el) => resetEndpoint(el),
+  'toggle-log': (el) => {
+    const id = Number(el.dataset.id);
+    if (S.expanded.has(id)) S.expanded.delete(id); else S.expanded.add(id);
+    renderLogs();
+    renderRecent();
+  },
+  'logs-clear': (el) => {
+    if (!confirm('Clear all logs? This cannot be undone. Download them first if you need them.')) return;
+    act(el, async () => {
+      await api('/logs/clear', {});
+      S.logs = [];
+      S.expanded.clear();
+      $('#tc-logs').textContent = '0';
+      renderLogs();
+      renderRecent();
+    }, 'Logs cleared.');
+  },
+  'logs-download': () => downloadLogs(),
+  'res-refresh': (el) => act(el, async () => { await pollResources(); renderResources(); renderResDetail(); }),
+  'res-select': (el) => selectResource(el.dataset.type, el.dataset.id),
+  'res-save': (el) => saveResource(el),
+  'res-delete': (el) => deleteResource(el),
+  'res-reload': () => { const r = currentRes(); S.resDraft = r ? pretty(r.value) : ''; renderResDetail(); },
+  'wh-retry': () => { S.wh.available = null; S.wh.error = ''; renderWebhooksForm(); loadWebhooks(); },
+  'wh-refresh': (el) => act(el, () => (S.wh.available ? loadDeliveries() : loadWebhooks())),
+  'wh-preview': (el) => previewWebhook(el),
+  'wh-send': (el) => sendWebhook(el),
+  'wh-format': () => {
+    try { S.wh.payloadText = pretty(JSON.parse(S.wh.payloadText)); $('#wh-payload').value = S.wh.payloadText; validateWhPayload(); }
+    catch { toast('Fix the JSON error first.', 'err'); }
+  },
+  'wh-toggle': (el) => {
+    const id = String(el.dataset.id);
+    if (S.wh.expanded.has(id)) S.wh.expanded.delete(id); else S.wh.expanded.add(id);
+    renderDeliveries();
+  },
+  'pages-retry': () => { S.pages.available = null; S.pages.error = ''; renderPages(); loadPages(); },
+  'pages-save': (el) => savePage(el),
+};
+
+const BINDERS = {
+  search: (v) => { S.search = v; renderSidebar(); },
+  presetFilter: (v) => { S.presetFilter.text = v; renderPresets(); },
+  'ed-status': (v) => { S.editor.status = v; updateValidity(); },
+  'ed-headers': (v) => { S.editor.headersText = v; updateValidity(); },
+  'ed-body': (v) => { S.editor.bodyText = v; updateValidity(); },
+  'ed-res': (v) => { S.editor.previewResId = v; },
+  'net-mode': (v) => { $('#net-n-wrap').hidden = v !== 'rate_limit'; },
+  'logs-q': (v) => { S.logView.q = v; renderLogs(); },
+  'logs-err': (v, el) => { S.logView.errorsOnly = el.checked; renderLogs(); },
+  'res-edit': (v) => { S.resDraft = v; validateResDraft(); },
+  'wh-type': (v) => { S.wh.type = v; renderWhMeta(); renderWhDatalist(); },
+  'wh-res': (v) => { S.wh.resourceId = v; },
+  'wh-payload': (v) => { S.wh.payloadText = v; validateWhPayload(); },
+};
+
+function onClick(event) {
+  const el = event.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (!fn) return;
+  if (el.tagName === 'BUTTON') event.preventDefault();
+  fn(el, event);
+}
+function onInput(event) {
+  const key = event.target.dataset && event.target.dataset.bind;
+  if (key && BINDERS[key]) BINDERS[key](event.target.value, event.target);
+}
+function onKey(event) {
+  const el = event.target;
+  if ((event.key === 'Enter' || event.key === ' ') && el.matches && el.matches('tr[data-act]')) {
+    event.preventDefault();
+    el.click();
+    return;
+  }
+  if (el.classList && el.classList.contains('tab') && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+    const i = TABS.indexOf(el.dataset.id);
+    const next = TABS[(i + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+    showTab(next);
+    $('#tabbtn-' + next).focus();
+    return;
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && el.closest && el.closest('#sec-editor')) {
+    event.preventDefault();
+    if (S.editor && S.editor.presetId) saveEditor($('[data-act="ed-save"]'));
+    return;
+  }
+  if (event.key === 'Escape' && S.editor && el.closest && el.closest('#sec-editor')) {
+    event.preventDefault();
+    closeEditor();
+    return;
+  }
+  if (event.key === '/' && !isTyping(el)) {
+    event.preventDefault();
+    showTab('apis');
+    $('#search').focus();
+  }
+}
+
+/* ---------- start ---------- */
+
+function loop(fn, ms) {
+  const tick = async () => {
+    try { await fn(); } finally { setTimeout(tick, ms); }
+  };
+  setTimeout(tick, ms);
+}
+
+async function init() {
+  document.addEventListener('click', onClick);
+  document.addEventListener('input', onInput);
+  document.addEventListener('change', onInput);
+  document.addEventListener('keydown', onKey);
+  window.addEventListener('beforeunload', (event) => { if (editorDirty()) { event.preventDefault(); event.returnValue = ''; } });
+
+  const route = readHash();
+  await Promise.all([pollStatus(), pollCatalogue(), pollResources(), pollLogs()]);
+  if (route.api && S.byId[route.api]) selectEndpoint(route.api);
+  else showTab(route.tab || 'apis');
+
+  loop(pollStatus, 3000);
+  loop(pollCatalogue, 3000);
+  loop(pollLogs, 1500);
+  loop(pollResources, 3000);
+  loop(async () => { if (S.tab === 'webhooks' && S.wh.available) await loadDeliveries(); }, 3000);
+  setInterval(renderLastCall, 1000);
+}
+
+init();
+})();
 </script>
 </body>
 </html>
