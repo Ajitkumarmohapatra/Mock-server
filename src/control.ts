@@ -7,8 +7,19 @@ import { allObjects, deleteObject, resetStore, saveObject } from './engine/store
 import { render } from './engine/template.ts';
 import { clearLogs, getLogs } from './log.ts';
 import { coreServerUrl, port, publicUrl } from './net.ts';
-import { resetPageSettings } from './pages/hosted.ts';
+import { pageKinds, pageSettings, resetPageSettings, updatePageSettings } from './pages/hosted.ts';
 import { runPreflight } from './preflight.ts';
+import {
+  createScenario,
+  deleteScenario,
+  findScenario,
+  listScenarios,
+  restoreScenario,
+  ScenarioError,
+  scenariosFile,
+  updateScenario,
+  type ListedScenario,
+} from './scenario-store.ts';
 
 export const controlRouter = express.Router();
 controlRouter.use(express.json({ limit: '4mb' }));
@@ -122,6 +133,7 @@ controlRouter.get(
     lastCallAt: partnerStatus.lastCallAt,
     foreignTokenSeenAt: partnerStatus.foreignTokenSeenAt,
     unmatched: partnerStatus.unmatched,
+    activeScenario,
     endpointCount: endpoints.length,
     presetCount: endpoints.reduce((sum, endpoint) => sum + endpoint.presets.length, 0),
   })),
@@ -262,6 +274,121 @@ controlRouter.post(
   }),
 );
 
+
+let activeScenario: string | null = null;
+
+function describeScenario(scenario: ListedScenario) {
+  return {
+    ...scenario,
+    active: activeScenario === scenario.id,
+    steps: scenario.steps.map((step) => {
+      const endpoint = findEndpoint(step.endpoint);
+      const preset = endpoint?.presets.find((item) => item.id === step.preset);
+      return { ...step, method: endpoint?.method, path: endpoint?.path, host: endpoint?.host ?? null, title: endpoint?.title, label: preset?.label };
+    }),
+    pages: (scenario.pages ?? []).map((page) => {
+      const kind = pageKinds.find((item) => item.kind === page.kind);
+      return { ...page, label: kind?.label, outcomeLabel: kind?.outcomes.find((item) => item.id === page.outcome)?.label };
+    }),
+  };
+}
+
+function scenarioHandler(fn: (req: Request) => unknown) {
+  return handler((req) => {
+    try {
+      return fn(req);
+    } catch (error) {
+      if (error instanceof ScenarioError) throw new BadInput(error.message);
+      throw error;
+    }
+  });
+}
+
+function listed() {
+  const { scenarios, deleted } = listScenarios();
+  if (activeScenario && !scenarios.some((scenario) => scenario.id === activeScenario)) activeScenario = null;
+  return { active: activeScenario, file: scenariosFile(), scenarios: scenarios.map(describeScenario), deleted };
+}
+
+controlRouter.get('/scenarios', scenarioHandler(() => listed()));
+
+/** Everything the scenario editor can pick from: APIs with their response types, and mock pages with their outcomes. */
+controlRouter.get(
+  '/scenarios/options',
+  handler(() => ({
+    flows: flows.map((flow) => ({
+      name: flow.name,
+      endpoints: flow.endpoints.map((endpoint) => ({
+        id: endpoint.id,
+        method: endpoint.method,
+        path: endpoint.path,
+        host: endpoint.host ?? null,
+        title: endpoint.title,
+        defaultPreset: endpoint.defaultPreset,
+        presets: endpoint.presets.map((preset) => ({ id: preset.id, label: preset.label })),
+      })),
+    })),
+    pages: pageKinds.map((kind) => ({ kind: kind.kind, label: kind.label, outcomes: kind.outcomes.map(({ id, label }) => ({ id, label })) })),
+  })),
+);
+
+/**
+ * The current setup as a scenario draft: every API whose every-call response is not its default,
+ * and every mock page whose outcome is not its default. Custom (hand-written) responses cannot be
+ * stored in a scenario, so they are listed as skipped.
+ */
+controlRouter.get(
+  '/scenarios/capture',
+  handler(() => {
+    const steps: Array<{ endpoint: string; preset: string }> = [];
+    const skipped: string[] = [];
+    for (const endpoint of endpoints) {
+      const active = rulesFor(endpoint).active;
+      if ('custom' in active) skipped.push(`${endpoint.method} ${endpoint.path}`);
+      else if (active.presetId !== endpoint.defaultPreset) steps.push({ endpoint: endpoint.id, preset: active.presetId });
+    }
+    const pages = pageSettings()
+      .kinds.filter((kind) => kind.outcome !== kind.outcomes[0]?.id)
+      .map((kind) => ({ kind: kind.kind, outcome: kind.outcome }));
+    return { steps, pages, skipped };
+  }),
+);
+
+controlRouter.post('/scenarios', scenarioHandler((req) => describeScenario(createScenario(req.body))));
+
+controlRouter.post('/scenarios/:id', scenarioHandler((req) => describeScenario(updateScenario(String(req.params.id), req.body))));
+
+controlRouter.post(
+  '/scenarios/:id/delete',
+  scenarioHandler((req) => {
+    deleteScenario(String(req.params.id));
+    if (activeScenario === req.params.id) activeScenario = null;
+    return listed();
+  }),
+);
+
+controlRouter.post('/scenarios/:id/restore', scenarioHandler((req) => describeScenario(restoreScenario(String(req.params.id)))));
+
+/** Resets every API rule and page setting, then applies the scenario. Stored partner objects are kept. */
+controlRouter.post(
+  '/scenarios/:id/apply',
+  scenarioHandler((req) => {
+    const scenario = findScenario(String(req.params.id));
+    if (!scenario) throw new BadInput(`Unknown scenario ${req.params.id}`);
+    for (const step of scenario.steps) {
+      const endpoint = findEndpoint(step.endpoint);
+      if (!endpoint) throw new BadInput(`Scenario ${scenario.id} names unknown API ${step.endpoint}. Edit it and pick another API.`);
+      validChoice(endpoint, { presetId: step.preset });
+    }
+    resetRules();
+    resetPageSettings();
+    for (const step of scenario.steps) rulesFor(findEndpoint(step.endpoint)!).active = { presetId: step.preset };
+    for (const page of scenario.pages ?? []) updatePageSettings({ kind: page.kind, outcome: page.outcome });
+    activeScenario = scenario.id;
+    return describeScenario(scenario);
+  }),
+);
+
 controlRouter.get('/logs', handler((req) => getLogs(Number(req.query.since ?? 0))));
 controlRouter.post('/logs/clear', handler(() => clearLogs()));
 
@@ -271,6 +398,7 @@ controlRouter.post(
     resetRules();
     resetStore();
     resetPageSettings();
+    activeScenario = null;
     clearLogs();
     partnerStatus.unmatched = [];
     partnerStatus.foreignTokenSeenAt = null;

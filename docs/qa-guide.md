@@ -9,7 +9,22 @@
 
 Use a test PAN like `ABCPE1234F` and any test name. Data you type goes to your local core-server and this mock only.
 
-## 2. Pick what the partner answers
+## 2. Quickest way: Scenarios
+
+Open the **Scenarios** tab and press **Apply** on the journey you want to demonstrate (for example "PAN: name mismatch", "Lumpsum: payment fails", "SIP: AutoPay mandate rejected"). Each card says what to do in the app and what it should show, and lists exactly which partner answers it sets. Applying a scenario first resets every API and partner page to its default, so scenarios never mix. Then fine-tune anything in the APIs tab if needed.
+
+Built-in scenarios cover PAN verification, KYC, bank account, SIP, lumpsum, withdrawal, onboarding, portfolio and partner outages. Use the search box to find one.
+
+### Your own scenarios
+
+- **+ New scenario**: give it a title and group, then add the APIs whose answer should change (pick the API and the response it gives on every call) and any mock partner page outcomes. Everything you leave out stays on its default. **Save and apply** saves and switches it on in one go.
+- **Save current setup as a scenario**: set things up by hand in the APIs and Hosted pages tabs first, then press this to turn that setup into a scenario. Hand-written custom responses cannot be stored in a scenario and are left out (you are told which).
+- **Edit / Duplicate / Delete** on any card. Editing a built-in scenario saves your copy in its place and shows an *Edited* tag; **Restore original** brings back the shipped version. Deleting a built-in only hides it; restore it from the list at the bottom of the tab. Deleting your own scenario is permanent.
+- Your scenarios are saved in `data/scenarios.json` inside the mock folder (or in `MOCK_DATA_DIR` if set) and survive restarts and **Reset everything**. Copy that file to share scenarios with another tester.
+
+PAN demos need a **new mobile number and a new PAN** each time: core-server caches Decentro answers per mobile and PAN, and keeps a verified PAN.
+
+## 2b. Pick what the partner answers yourself
 
 Open **APIs**, choose a flow on the left (Pre-verification, KYC forms, Mandates, Lumpsum purchase, Payments, SIP plans, Redemptions, ...), then an API.
 

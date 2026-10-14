@@ -137,7 +137,14 @@ main{padding:16px 20px 48px;max-width:1720px;margin:0 auto}
 .tag-edited{background:var(--warn-soft);color:var(--warn)}
 .tag-info{background:var(--accent-soft);color:var(--accent)}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--slate-soft);color:var(--slate)}
-.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+#scn-body .card.active{outline:2px solid var(--ok)}
+#tab-scenarios>.card+.card{margin-top:14px}
+.scn-group{margin:16px 0 8px}.scn-group:first-child{margin-top:0}
+.scn-line{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:8px;align-items:end;margin-top:8px}
+.scn-line select{width:100%}
+.scn-hidden{margin-top:16px}.scn-hidden li{margin:4px 0}
+@media (max-width:700px){.scn-line{grid-template-columns:1fr auto}.scn-line>div:nth-child(2){grid-column:1}}.pill.warn{background:var(--warn-soft);color:var(--warn)}
 .crumb{font-size:12px;color:var(--muted);margin-bottom:6px}
 .head-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .head-path{font-size:15px;font-weight:600;overflow-wrap:anywhere}
@@ -270,6 +277,7 @@ pre.json{margin:0;background:var(--bg);border:1px solid var(--line);border-radiu
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+  <button class="tab" role="tab" id="tabbtn-scenarios" aria-controls="tab-scenarios" data-act="tab" data-id="scenarios">Scenarios</button>
   <button class="tab" role="tab" id="tabbtn-apis" aria-controls="tab-apis" data-act="tab" data-id="apis">APIs <span class="count" id="tc-apis">0</span></button>
   <button class="tab" role="tab" id="tabbtn-resources" aria-controls="tab-resources" data-act="tab" data-id="resources">Resources <span class="count" id="tc-resources">0</span></button>
   <button class="tab" role="tab" id="tabbtn-webhooks" aria-controls="tab-webhooks" data-act="tab" data-id="webhooks">Webhooks</button>
@@ -278,6 +286,22 @@ pre.json{margin:0;background:var(--bg);border:1px solid var(--line);border-radiu
 </nav>
 
 <main>
+  <section class="panel" id="tab-scenarios" role="tabpanel" aria-labelledby="tabbtn-scenarios" hidden>
+    <div class="card">
+      <h2>Demo scenarios</h2>
+      <p class="help">One click sets up a whole journey: the response each partner API gives and the outcome of the mock partner pages. Applying a scenario first puts every API and page back to its default, so scenarios never mix. Objects the fake partner already stores are kept. You can still fine-tune any API afterwards in the APIs tab.</p>
+      <div class="row">
+        <button data-act="scn-new">+ New scenario</button>
+        <button class="ghost" data-act="scn-capture" title="Turns the responses and page outcomes you set by hand into a scenario">Save current setup as a scenario</button>
+        <input type="search" id="scn-q" data-bind="scn-q" placeholder="Search scenarios" aria-label="Search scenarios" style="margin-left:auto;min-width:220px">
+      </div>
+    </div>
+    <div class="card" id="scn-editor" hidden></div>
+    <div class="card">
+      <div id="scn-body"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+
   <section class="panel" id="tab-apis" role="tabpanel" aria-labelledby="tabbtn-apis">
     <div class="apis">
       <aside class="card sidebar" aria-label="Partner APIs by flow">
@@ -1690,6 +1714,203 @@ async function savePage(button) {
   }, 'Hosted page settings saved.');
 }
 
+/* ---------- scenarios ---------- */
+
+async function loadScenarios() {
+  try {
+    S.scn = await api('/scenarios');
+  } catch (error) {
+    S.scn = { error: error.message, scenarios: [], deleted: [] };
+  }
+  renderScenarios();
+}
+async function loadScenarioOptions() {
+  if (!S.scnOpts) S.scnOpts = await api('/scenarios/options');
+  return S.scnOpts;
+}
+const scnEndpoint = (id) => S.scnOpts && S.scnOpts.flows.flatMap((f) => f.endpoints).find((e) => e.id === id);
+const scnPage = (kind) => S.scnOpts && S.scnOpts.pages.find((p) => p.kind === kind);
+
+function renderScenarios() {
+  const el = $('#scn-body');
+  const data = S.scn;
+  if (!data) { el.innerHTML = '<p class="muted">Loading…</p>'; return; }
+  if (data.error) { el.innerHTML = `<div class="banner bad">${esc(data.error)}</div>`; return; }
+  const groups = [];
+  for (const scenario of data.scenarios) {
+    let group = groups.find((item) => item.name === scenario.group);
+    if (!group) groups.push(group = { name: scenario.group, items: [] });
+    group.items.push(scenario);
+  }
+  const q = (S.scnQ || '').trim().toLowerCase();
+  const match = (sc) => !q || [sc.title, sc.description, sc.group, sc.id].join(' ').toLowerCase().includes(q);
+  const cards = groups.map((group) => ({ ...group, items: group.items.filter(match) })).filter((group) => group.items.length);
+  const hidden = data.deleted.length
+    ? `<details class="scn-hidden"><summary>${data.deleted.length} built-in scenario${data.deleted.length === 1 ? '' : 's'} deleted</summary><ul>${data.deleted.map((d) =>
+      `<li>${esc(d.title)} <button class="ghost small" data-act="scn-restore" data-id="${esc(d.id)}">Restore</button></li>`).join('')}</ul></details>`
+    : '';
+  const file = data.file ? `<p class="muted small">Your scenarios are saved in <code>${esc(data.file)}</code> and survive restarts.</p>` : '';
+  el.innerHTML = (cards.length ? cards.map((group) => `<h3 class="scn-group">${esc(group.name)}</h3><div class="pages">${group.items.map(scenarioCard).join('')}</div>`).join('')
+    : '<p class="empty">No scenario matches that search.</p>') + hidden + file;
+}
+function scenarioCard(scenario) {
+  const steps = scenario.steps.map((step) => `<li><code>${esc(step.method || '')} ${esc((step.host || '') + (step.path || step.endpoint))}</code> → ${esc(step.label || step.preset)}</li>`);
+  const pages = scenario.pages.map((page) => `<li>Mock page <b>${esc(page.label || page.kind)}</b> → ${esc(page.outcomeLabel || page.outcome)}</li>`);
+  const what = steps.length + pages.length ? `<ul class="small">${steps.concat(pages).join('')}</ul>` : '<p class="muted small">All APIs and pages on their defaults.</p>';
+  const tags = (scenario.active ? ' <span class="pill ok">applied</span>' : '')
+    + (scenario.builtIn ? '' : ' <span class="tag tag-info">Custom</span>')
+    + (scenario.edited ? ' <span class="tag tag-edited">Edited</span>' : '');
+  const id = esc(scenario.id);
+  return `<div class="card${scenario.active ? ' active' : ''}" aria-labelledby="scn-h-${cssId(scenario.id)}">
+    <h3 id="scn-h-${cssId(scenario.id)}">${esc(scenario.title)}${tags}</h3>
+    ${scenario.description ? `<p class="small">${esc(scenario.description)}</p>` : ''}
+    ${what}
+    <div class="row">
+      <button data-act="scn-apply" data-id="${id}">${scenario.active ? 'Apply again' : 'Apply'}</button>
+      <button class="ghost small" data-act="scn-edit" data-id="${id}">Edit</button>
+      <button class="ghost small" data-act="scn-copy" data-id="${id}">Duplicate</button>
+      ${scenario.edited ? `<button class="ghost small" data-act="scn-restore" data-id="${id}">Restore original</button>` : ''}
+      <button class="ghost danger small" data-act="scn-delete" data-id="${id}">Delete</button>
+    </div>
+  </div>`;
+}
+async function applyScenario(button) {
+  const id = button.dataset.id;
+  await act(button, async () => {
+    await api(`/scenarios/${enc(id)}/apply`, {});
+    S.editor = null;
+    S.seq = null;
+    await Promise.all([loadScenarios(), pollCatalogue(), pollStatus()]);
+    if (S.selectedId) await loadDetail(true);
+  }, 'Scenario applied. Start the journey in the app now.');
+}
+
+/* scenario editor */
+
+function scnEdDirty() {
+  return Boolean(S.scnEd) && JSON.stringify(scnEdValue()) !== S.scnEd.original;
+}
+function scnEdValue() {
+  const e = S.scnEd;
+  return { title: e.title, group: e.group, description: e.description, steps: e.steps, pages: e.pages };
+}
+async function openScenarioEditor(button, mode) {
+  if (scnEdDirty() && !confirm('Discard the changes in the scenario you are editing?')) return;
+  await act(button, async () => {
+    await loadScenarioOptions();
+    const source = button && button.dataset.id ? S.scn.scenarios.find((sc) => sc.id === button.dataset.id) : null;
+    let draft;
+    if (mode === 'capture') {
+      const captured = await api('/scenarios/capture');
+      if (captured.skipped.length) toast(`Hand-written responses cannot be saved in a scenario and were left out: ${captured.skipped.join(', ')}`, 'err');
+      draft = { title: '', group: 'My scenarios', description: '', steps: captured.steps, pages: captured.pages };
+    } else if (source) {
+      draft = {
+        title: mode === 'copy' ? `${source.title} (copy)` : source.title,
+        group: mode === 'copy' && source.builtIn ? 'My scenarios' : source.group,
+        description: source.description || '',
+        steps: source.steps.map(({ endpoint, preset }) => ({ endpoint, preset })),
+        pages: source.pages.map(({ kind, outcome }) => ({ kind, outcome })),
+      };
+    } else {
+      draft = { title: '', group: 'My scenarios', description: '', steps: [], pages: [] };
+    }
+    S.scnEd = { ...draft, id: mode === 'edit' ? source.id : null, builtIn: mode === 'edit' && source.builtIn, mode };
+    S.scnEd.original = JSON.stringify(scnEdValue());
+    renderScenarioEditor();
+    const editor = $('#scn-editor');
+    editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#scn-title').focus();
+  });
+}
+function closeScenarioEditor(force) {
+  if (!force && scnEdDirty() && !confirm('Discard the changes to this scenario?')) return;
+  S.scnEd = null;
+  renderScenarioEditor();
+}
+function endpointOptions(selected) {
+  return `<option value="">Pick an API…</option>` + S.scnOpts.flows.map((flow) => `<optgroup label="${esc(flow.name)}">${flow.endpoints.map((e) =>
+    `<option value="${esc(e.id)}" ${e.id === selected ? 'selected' : ''}>${esc(e.method)} ${esc((e.host || '') + e.path)} · ${esc(e.title)}</option>`).join('')}</optgroup>`).join('');
+}
+function renderScenarioEditor() {
+  const el = $('#scn-editor');
+  const e = S.scnEd;
+  if (!e) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const heading = e.mode === 'edit' ? `Edit scenario${e.builtIn ? ' (built-in: your copy replaces it until you restore it)' : ''}` : 'New scenario';
+  const groups = [...new Set((S.scn.scenarios || []).map((sc) => sc.group))];
+  const steps = e.steps.map((step, i) => {
+    const ep = scnEndpoint(step.endpoint);
+    const presets = ep ? ep.presets.map((p) => `<option value="${esc(p.id)}" ${p.id === step.preset ? 'selected' : ''}>${esc(p.label)}${p.id === ep.defaultPreset ? ' (default)' : ''}</option>`).join('') : '';
+    return `<div class="scn-line">
+      <div><label for="scn-api-${i}">API ${i + 1}</label><select id="scn-api-${i}" data-bind="scn-api" data-idx="${i}">${endpointOptions(step.endpoint)}</select></div>
+      <div><label for="scn-preset-${i}">Every call answers with</label><select id="scn-preset-${i}" data-bind="scn-preset" data-idx="${i}" ${ep ? '' : 'disabled'}>${presets}</select></div>
+      <button class="icon" title="Remove this API" aria-label="Remove API ${i + 1}" data-act="scn-step-remove" data-idx="${i}">✕</button>
+    </div>`;
+  }).join('');
+  const pages = e.pages.map((page, i) => {
+    const kind = scnPage(page.kind);
+    const outcomes = kind ? kind.outcomes.map((o) => `<option value="${esc(o.id)}" ${o.id === page.outcome ? 'selected' : ''}>${esc(o.label)}</option>`).join('') : '';
+    return `<div class="scn-line">
+      <div><label for="scn-page-${i}">Mock page ${i + 1}</label><select id="scn-page-${i}" data-bind="scn-page" data-idx="${i}"><option value="">Pick a page…</option>${S.scnOpts.pages.map((p) =>
+        `<option value="${esc(p.kind)}" ${p.kind === page.kind ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>
+      <div><label for="scn-outcome-${i}">Outcome</label><select id="scn-outcome-${i}" data-bind="scn-outcome" data-idx="${i}" ${kind ? '' : 'disabled'}>${outcomes}</select></div>
+      <button class="icon" title="Remove this page" aria-label="Remove page ${i + 1}" data-act="scn-page-remove" data-idx="${i}">✕</button>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<h2>${esc(heading)}</h2>
+    <p class="help">Pick the APIs whose answer should change and the response each one gives on every call, plus any mock partner page outcomes. Everything you leave out stays on its default when the scenario is applied.</p>
+    <div class="two">
+      <div><label for="scn-title">Title</label><input id="scn-title" data-bind="scn-title" value="${esc(e.title)}" maxlength="120" style="width:100%" placeholder="e.g. Lumpsum: payment pending, then order expires"></div>
+      <div><label for="scn-group">Group</label><input id="scn-group" data-bind="scn-group" value="${esc(e.group)}" list="scn-groups" style="width:100%"><datalist id="scn-groups">${groups.map((g) => `<option value="${esc(g)}">`).join('')}</datalist></div>
+    </div>
+    <div><label for="scn-desc">What the tester does and what the app should show</label><textarea id="scn-desc" data-bind="scn-desc" rows="3" style="width:100%">${esc(e.description)}</textarea></div>
+    <h4>API responses</h4>
+    ${steps || '<p class="muted small">No API changes yet.</p>'}
+    <div class="row"><button class="ghost small" data-act="scn-step-add">+ Add API</button></div>
+    <h4>Mock partner pages</h4>
+    ${pages || '<p class="muted small">No page outcomes yet.</p>'}
+    <div class="row"><button class="ghost small" data-act="scn-page-add">+ Add mock page</button></div>
+    <div class="row">
+      <button data-act="scn-save">Save</button>
+      <button class="ghost" data-act="scn-save" data-apply="1">Save and apply</button>
+      <button class="ghost" data-act="scn-cancel">Cancel</button>
+    </div>`;
+}
+async function saveScenario(button) {
+  const e = S.scnEd;
+  if (!e.title.trim()) { toast('Give the scenario a title.', 'err'); $('#scn-title').focus(); return; }
+  if (e.steps.some((step) => !step.endpoint)) { toast('Pick an API on every API line, or remove the empty line.', 'err'); return; }
+  if (e.pages.some((page) => !page.kind)) { toast('Pick a page on every page line, or remove the empty line.', 'err'); return; }
+  await act(button, async () => {
+    const saved = await api(e.id ? `/scenarios/${enc(e.id)}` : '/scenarios', scnEdValue());
+    if (button.dataset.apply) await api(`/scenarios/${enc(saved.id)}/apply`, {});
+    closeScenarioEditor(true);
+    await Promise.all([loadScenarios(), pollCatalogue(), pollStatus()]);
+    const card = document.getElementById('scn-h-' + cssId(saved.id));
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, button.dataset.apply ? 'Scenario saved and applied.' : 'Scenario saved.');
+}
+async function deleteScenarioCard(button) {
+  const scenario = S.scn.scenarios.find((sc) => sc.id === button.dataset.id);
+  if (!scenario) return;
+  const message = scenario.builtIn
+    ? `Delete the built-in scenario "${scenario.title}"? You can restore it later from the list at the bottom.`
+    : `Delete "${scenario.title}"? This cannot be undone.`;
+  if (!confirm(message)) return;
+  await act(button, async () => {
+    S.scn = await api(`/scenarios/${enc(scenario.id)}/delete`, {});
+    if (S.scnEd && S.scnEd.id === scenario.id) closeScenarioEditor(true);
+    renderScenarios();
+  }, 'Scenario deleted.');
+}
+async function restoreScenarioCard(button) {
+  await act(button, async () => {
+    await api(`/scenarios/${enc(button.dataset.id)}/restore`, {});
+    await loadScenarios();
+  }, 'Built-in scenario restored.');
+}
+
 /* ---------- reset ---------- */
 
 async function resetAll(button) {
@@ -1722,7 +1943,7 @@ async function resetEndpoint(button) {
 
 /* ---------- tabs & routing ---------- */
 
-const TABS = ['apis', 'resources', 'webhooks', 'pages', 'logs'];
+const TABS = ['scenarios', 'apis', 'resources', 'webhooks', 'pages', 'logs'];
 
 function showTab(name) {
   if (!TABS.includes(name)) name = 'apis';
@@ -1740,6 +1961,7 @@ function showTab(name) {
   if (name === 'resources') { pollResources().then(() => { renderResources(); renderResDetail(); }); }
   if (name === 'webhooks') { if (S.wh.available) loadDeliveries(); else loadWebhooks(); }
   if (name === 'pages') loadPages();
+  if (name === 'scenarios') loadScenarios();
 }
 function writeHash() {
   const hash = S.tab === 'apis' && S.selectedId ? '#api=' + enc(S.selectedId) : '#tab=' + S.tab;
@@ -1780,6 +2002,19 @@ const ACTIONS = {
   'edit-custom': () => openCustomEditor(),
   'ed-close': () => closeEditor(),
   'ed-format': () => formatEditor(),
+  'scn-apply': (el) => applyScenario(el),
+  'scn-new': (el) => openScenarioEditor(el, 'new'),
+  'scn-capture': (el) => openScenarioEditor(el, 'capture'),
+  'scn-edit': (el) => openScenarioEditor(el, 'edit'),
+  'scn-copy': (el) => openScenarioEditor(el, 'copy'),
+  'scn-cancel': () => closeScenarioEditor(),
+  'scn-save': (el) => saveScenario(el),
+  'scn-delete': (el) => deleteScenarioCard(el),
+  'scn-restore': (el) => restoreScenarioCard(el),
+  'scn-step-add': () => { S.scnEd.steps.push({ endpoint: '', preset: '' }); renderScenarioEditor(); $(`#scn-api-${S.scnEd.steps.length - 1}`).focus(); },
+  'scn-step-remove': (el) => { S.scnEd.steps.splice(Number(el.dataset.idx), 1); renderScenarioEditor(); },
+  'scn-page-add': () => { S.scnEd.pages.push({ kind: '', outcome: '' }); renderScenarioEditor(); $(`#scn-page-${S.scnEd.pages.length - 1}`).focus(); },
+  'scn-page-remove': (el) => { S.scnEd.pages.splice(Number(el.dataset.idx), 1); renderScenarioEditor(); },
   'ed-expand': (el) => expandEditor(el),
   'ed-save': (el) => saveEditor(el),
   'ed-restore': (el) => restoreEditor(el),
@@ -1868,6 +2103,30 @@ const BINDERS = {
   'ed-res': (v) => { S.editor.previewResId = v; },
   'net-mode': (v) => { $('#net-n-wrap').hidden = v !== 'rate_limit'; },
   'logs-q': (v) => { S.logView.q = v; renderLogs(); },
+  'scn-q': (v) => { S.scnQ = v; renderScenarios(); },
+  'scn-title': (v) => { S.scnEd.title = v; },
+  'scn-group': (v) => { S.scnEd.group = v; },
+  'scn-desc': (v) => { S.scnEd.description = v; },
+  'scn-preset': (v, el) => { S.scnEd.steps[Number(el.dataset.idx)].preset = v; },
+  'scn-outcome': (v, el) => { S.scnEd.pages[Number(el.dataset.idx)].outcome = v; },
+  'scn-api': (v, el) => {
+    const step = S.scnEd.steps[Number(el.dataset.idx)];
+    if (step.endpoint === v) return;
+    const ep = scnEndpoint(v);
+    step.endpoint = v;
+    step.preset = ep ? (ep.presets.find((p) => p.id !== ep.defaultPreset) || ep.presets[0]).id : '';
+    renderScenarioEditor();
+    $(`#scn-preset-${el.dataset.idx}`)?.focus();
+  },
+  'scn-page': (v, el) => {
+    const page = S.scnEd.pages[Number(el.dataset.idx)];
+    if (page.kind === v) return;
+    const kind = scnPage(v);
+    page.kind = v;
+    page.outcome = kind ? (kind.outcomes[1] || kind.outcomes[0]).id : '';
+    renderScenarioEditor();
+    $(`#scn-outcome-${el.dataset.idx}`)?.focus();
+  },
   'logs-err': (v, el) => { S.logView.errorsOnly = el.checked; renderLogs(); },
   'res-edit': (v) => { S.resDraft = v; validateResDraft(); },
   'wh-type': (v) => { S.wh.type = v; renderWhMeta(); renderWhDatalist(); },
@@ -1932,7 +2191,7 @@ async function init() {
   document.addEventListener('input', onInput);
   document.addEventListener('change', onInput);
   document.addEventListener('keydown', onKey);
-  window.addEventListener('beforeunload', (event) => { if (editorDirty()) { event.preventDefault(); event.returnValue = ''; } });
+  window.addEventListener('beforeunload', (event) => { if (editorDirty() || scnEdDirty()) { event.preventDefault(); event.returnValue = ''; } });
 
   const route = readHash();
   await Promise.all([pollStatus(), pollCatalogue(), pollResources(), pollLogs()]);

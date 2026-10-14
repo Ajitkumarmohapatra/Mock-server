@@ -13,7 +13,7 @@ export interface LogEntry {
 
 const MAX_ENTRIES = 300;
 const SECRET_KEY = /authorization|token|otp|password|secret|encrypted|signature/i;
-const PERSONAL_KEY = /^pan$|pan_?number|account_?number|aadhaar|mobile|phone|email|dob|date_?of_?birth|upi_?id|vpa/i;
+const PERSONAL_KEY = /^pan$|pan_?number|account_?number|account_?holder_?name|^name$|^identity$|aadhaar|mobile|phone|email|dob|date_?of_?birth|upi_?id|vpa/i;
 
 const entries: LogEntry[] = [];
 let nextId = 1;
