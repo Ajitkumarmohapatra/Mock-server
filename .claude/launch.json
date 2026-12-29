@@ -7,6 +7,19 @@
       "runtimeArgs": ["--env-file-if-exists=.env", "src/server.ts"],
       "env": { "MOCK_NO_OPEN": "1" },
       "port": 8090
+    },
+    {
+      "name": "core-server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "D:/Blinkmoney/core-server", "run", "start:dev"],
+      "port": 8080
+    },
+    {
+      "name": "app-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "D:/Blinkmoney/v2-mobile-app", "run", "web", "--", "--port", "8081"],
+      "env": { "APP_ENV": "dev", "NODE_ENV": "development", "CI": "1" },
+      "port": 8081
     }
   ]
 }
